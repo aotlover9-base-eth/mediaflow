@@ -125,6 +125,7 @@ class FileOperations @Inject constructor(
                 FileOpResult.Success
             } else {
                 requestMediaStoreWritePermission(target.mediaId, parsedUri, newFullName)
+                    ?: FileOpResult.Failure(AppError.AccessDenied("This file can't be renamed here."))
             }
         } catch (rse: RecoverableSecurityException) {
             requestMediaStoreWritePermission(target.mediaId, parsedUri, newFullName)

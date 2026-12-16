@@ -96,6 +96,7 @@ class LibMpvEngine @Inject constructor(
     private fun ensureMpv(options: EngineOpenOptions? = null) {
         if (mpv != null) return
         val instance = MPVLib.create(context.applicationContext)
+            ?: throw IllegalStateException("Failed to create MPVLib instance")
         instance.setOptionString("vo", "gpu")
         instance.setOptionString("gpu-context", "android")
         instance.setOptionString("opengl-es", "yes")

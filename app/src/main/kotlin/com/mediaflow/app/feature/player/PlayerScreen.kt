@@ -1013,20 +1013,25 @@ private fun HoldableFrameStepButton(
             .clip(CircleShape)
             .pointerInput(enabled) {
                 detectTapGestures(
-                    onTap = { currentOnStep() },
-                    onLongPress = {
-                        if (!enabled) {
-                            currentOnStep()
-                            return@detectTapGestures
-                        }
-                        val job = scope.launch {
-                            while (true) {
-                                currentOnStep()
-                                delay(250L)
+                    onPress = {
+                        var didAutoRepeat = false
+                        val repeatJob = if (enabled) {
+                            scope.launch {
+                                delay(500L)
+                                didAutoRepeat = true
+                                while (true) {
+                                    currentOnStep()
+                                    delay(250L)
+                                }
                             }
+                        } else {
+                            null
                         }
-                        tryAwaitRelease()
-                        job.cancel()
+                        val released = tryAwaitRelease()
+                        repeatJob?.cancel()
+                        if (released && !didAutoRepeat) {
+                            currentOnStep()
+                        }
                     },
                 )
             },

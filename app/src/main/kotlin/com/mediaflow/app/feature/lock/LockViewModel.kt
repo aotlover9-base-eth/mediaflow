@@ -49,7 +49,7 @@ sealed interface LockEvent {
 }
 
 sealed interface LockEffect {
-    data object Unlocked : LockEvent, LockEffect
+    data object Unlocked : LockEffect
     data object LaunchBiometricPrompt : LockEffect
     data object OpenAppSettings : LockEffect
 }

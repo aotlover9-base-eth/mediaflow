@@ -138,13 +138,15 @@ class NetworkViewModel @Inject constructor(
 
     private data class LocalState(
         val activeTab: NetworkTab = NetworkTab.SHARES,
-        val isOnline: Boolean = smbNfsSource.hasNetworkConnection(),
+        val isOnline: Boolean = true,
         val activeBrowse: ActiveShareBrowseState? = null,
         val shareSheet: ShareFormState? = null,
         val linkSheet: LinkFormState? = null,
     )
 
-    private val localState = MutableStateFlow(LocalState())
+    private val localState = MutableStateFlow(
+        LocalState(isOnline = smbNfsSource.hasNetworkConnection()),
+    )
 
     val uiState: StateFlow<NetworkUiState> = combine(
         shareRepository.observeShares(),
