@@ -5,6 +5,16 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing GitHub Release tag to attach assets to (optional)'
+        required: false
+        default: ''
+      shrink_only:
+        description: 'Build only the compressed shrunk APK'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -41,51 +51,67 @@ jobs:
           printf 'storeFile=%s/release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "${{ runner.temp }}" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
 
-      - name: Run unit tests and assemble signed release APK
-        run: ./gradlew :app:testDebugUnitTest :app:assembleRelease --no-daemon
-
-      - name: Package release APK and SHA-256 checksum
-        id: pkg
+      - name: Read app version metadata
+        id: meta
         run: |
           VERSION_NAME=$(grep -m1 'versionName =' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
           VERSION_CODE=$(grep -m1 'versionCode =' app/build.gradle.kts | sed -E 's/.*= *([0-9]+).*/\1/')
-          APK_NAME="mediaflow-${VERSION_NAME}-arm64-v8a.apk"
-          mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/${APK_NAME}"
-          (cd dist && sha256sum "${APK_NAME}" > "${APK_NAME}.sha256")
-          SHA256=$(awk '{print $1}' "dist/${APK_NAME}.sha256")
           echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
           echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
-          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
-          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
-          echo "Packaged dist/${APK_NAME} (sha256=${SHA256})"
+          echo "apk_name=mediaflow-${VERSION_NAME}-arm64-v8a.apk" >> "$GITHUB_OUTPUT"
+          echo "shrunk_apk_name=mediaflow-${VERSION_NAME}-arm64-v8a-shrunk.apk" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Assemble standard signed release APK
+        if: inputs.shrink_only != true
+        run: |
+          ./gradlew :app:assembleRelease --no-daemon
+          mkdir -p dist
+          APK_NAME="${{ steps.meta.outputs.apk_name }}"
+          cp app/build/outputs/apk/release/app-release.apk "dist/${APK_NAME}"
+          (cd dist && sha256sum "${APK_NAME}" > "${APK_NAME}.sha256")
+
+      - name: Assemble compressed shrunk signed release APK
+        run: |
+          ./gradlew :app:assembleRelease -PshrinkApk=true --no-daemon
+          mkdir -p dist
+          SHRUNK_NAME="${{ steps.meta.outputs.shrunk_apk_name }}"
+          cp app/build/outputs/apk/release/app-release.apk "dist/${SHRUNK_NAME}"
+          (cd dist && sha256sum "${SHRUNK_NAME}" > "${SHRUNK_NAME}.sha256")
+          ls -lh dist/
+          cat dist/*.sha256
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: mediaflow-release-apk
+          name: mediaflow-release-apks
           path: dist/*
 
-      - name: Create or update GitHub Release for tag
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Create or update GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          APK_PATH="dist/${{ steps.pkg.outputs.apk_name }}"
-          SHA_PATH="${APK_PATH}.sha256"
+          TAG="${{ inputs.release_tag != '' && inputs.release_tag || github.ref_name }}"
           NOTES_FILE="${{ runner.temp }}/release-notes.md"
           if [ -f app/src/main/assets/changelog.md ]; then
             cp app/src/main/assets/changelog.md "$NOTES_FILE"
           else
             printf "Release %s\n" "$TAG" > "$NOTES_FILE"
           fi
-          printf '\n\n**SHA-256 (`%s`):** `%s`\n' "${{ steps.pkg.outputs.apk_name }}" "${{ steps.pkg.outputs.sha256 }}" >> "$NOTES_FILE"
+          printf '\n\n### Checksums\n' >> "$NOTES_FILE"
+          for sha in dist/*.sha256; do
+            [ -f "$sha" ] && printf '- `%s`\n' "$(cat "$sha")" >> "$NOTES_FILE"
+          done
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK_PATH" "$SHA_PATH" --clobber
-            gh release edit "$TAG" --notes-file "$NOTES_FILE"
+            gh release upload "$TAG" dist/* --clobber
+            if [ "${{ inputs.shrink_only }}" != "true" ]; then
+              gh release edit "$TAG" --notes-file "$NOTES_FILE"
+            fi
           else
-            gh release create "$TAG" "$APK_PATH" "$SHA_PATH" --title "MediaFlow ${TAG}" --notes-file "$NOTES_FILE"
+            gh release create "$TAG" dist/* --title "MediaFlow ${TAG}" --notes-file "$NOTES_FILE"
           fi
 
       - name: Clean up signing secrets

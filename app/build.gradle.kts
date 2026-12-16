@@ -73,14 +73,20 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
+    val shrinkApk = (findProperty("shrinkApk") as? String)?.toBoolean() == true
+
     packaging {
         jniLibs {
+            useLegacyPackaging = shrinkApk
             excludes += listOf(
                 "lib/armeabi-v7a/**",
                 "lib/x86/**",
                 "lib/x86_64/**",
             )
             pickFirsts += "**/libc++_shared.so"
+        }
+        dex {
+            useLegacyPackaging = shrinkApk
         }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
