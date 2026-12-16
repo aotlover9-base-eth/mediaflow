@@ -1,5 +1,6 @@
 package com.mediaflow.app.navigation
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -11,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -20,19 +22,27 @@ import com.mediaflow.app.feature.folders.FoldersRoute
 import com.mediaflow.app.feature.home.HomeRoute
 import com.mediaflow.app.feature.images.ImagesRoute
 import com.mediaflow.app.feature.network.NetworkRoute
+import com.mediaflow.app.feature.player.MiniPlayerBar
+import com.mediaflow.app.feature.player.PlayerRoute
 import com.mediaflow.app.feature.videos.VideosRoute
+import com.mediaflow.app.player.controller.PlaybackController
 import kotlinx.coroutines.launch
 
 /**
- * Root navigation host managing the five-tab shell and snackbar notifications.
- * Pressing Back on another tab returns to Home; pressing Back on Home exits the app.
+ * Root navigation host managing the five-tab shell, persistent mini-player bar,
+ * and full-screen S10 Player route.
  */
 @Composable
-fun MediaFlowNavHost(modifier: Modifier = Modifier) {
+fun MediaFlowNavHost(
+    playbackController: PlaybackController,
+    modifier: Modifier = Modifier,
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val isInPlayer = currentRoute == PLAYER_ROUTE
 
+    val playbackState by playbackController.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
@@ -53,32 +63,61 @@ fun MediaFlowNavHost(modifier: Modifier = Modifier) {
         }
     }
 
+    val openPlayer: () -> Unit = {
+        navController.navigate(PLAYER_ROUTE) {
+            launchSingleTop = true
+        }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = {
+            if (!isInPlayer) {
+                SnackbarHost(hostState = snackbarHostState)
+            }
+        },
         bottomBar = {
-            MediaFlowBottomBar(
-                currentRoute = currentRoute,
-                onNavigate = navigateToTab,
-            )
+            if (!isInPlayer) {
+                Column {
+                    MiniPlayerBar(
+                        state = playbackState,
+                        onExpand = openPlayer,
+                        onTogglePlayPause = { playbackController.togglePlayPause() },
+                    )
+                    MediaFlowBottomBar(
+                        currentRoute = currentRoute,
+                        onNavigate = navigateToTab,
+                    )
+                }
+            }
         },
     ) { innerPadding ->
+        val contentModifier = if (isInPlayer) {
+            Modifier.fillMaxSize()
+        } else {
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(bottom = innerPadding.calculateBottomPadding())
+        }
+
         NavHost(
             navController = navController,
             startDestination = TopLevelRoute.Home.route,
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .padding(bottom = innerPadding.calculateBottomPadding()),
+            modifier = contentModifier,
         ) {
             composable(TopLevelRoute.Home.route) {
                 HomeRoute(
                     onNavigateToVideosSearch = { navigateToTab(TopLevelRoute.Videos) },
+                    onOpenPlayer = openPlayer,
                     onShowMessage = showMessage,
                 )
             }
             composable(TopLevelRoute.Videos.route) {
-                VideosRoute(onShowMessage = showMessage)
+                VideosRoute(
+                    onOpenPlayer = openPlayer,
+                    onShowMessage = showMessage,
+                )
             }
             composable(TopLevelRoute.Images.route) {
                 ImagesRoute(onShowMessage = showMessage)
@@ -88,6 +127,11 @@ fun MediaFlowNavHost(modifier: Modifier = Modifier) {
             }
             composable(TopLevelRoute.Network.route) {
                 NetworkRoute(onShowMessage = showMessage)
+            }
+            composable(PLAYER_ROUTE) {
+                PlayerRoute(
+                    onBack = { navController.popBackStack() },
+                )
             }
         }
     }

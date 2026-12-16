@@ -13,6 +13,8 @@
     <string name="cd_app_logo">MediaFlow logo</string>
     <string name="cd_search">Search</string>
     <string name="cd_settings">Settings</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_more_options">More options</string>
     <string name="action_retry">Retry</string>
     <string name="action_open_settings">Open settings</string>
     <string name="action_edit_share">Edit share</string>
@@ -26,38 +28,95 @@
     <string name="action_slideshow">Slideshow</string>
     <string name="action_toggle_layout">Toggle grid or list view</string>
     <string name="action_sort">Sort</string>
+    <string name="action_clear_filter">Clear filter</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_close">Close</string>
 
-    <!-- Tab titles & placeholders (populated with real data in M1-M6) -->
+    <!-- S03 Permission states -->
+    <string name="perm_limited_title">Limited media access</string>
+    <string name="perm_limited_body">Only selected items are visible. Add more photos or videos anytime.</string>
+    <string name="perm_limited_action">Select more</string>
+    <string name="perm_denied_title">Media permission needed</string>
+    <string name="perm_denied_body">MediaFlow reads local video and photo files to build your library. No files are uploaded.</string>
+    <string name="perm_denied_action">Try again</string>
+    <string name="perm_blocked_title">Permission blocked in system</string>
+    <string name="perm_blocked_body">Enable Photos and Videos under App permissions in Android settings.</string>
+    <string name="perm_blocked_action">Open settings</string>
+
+    <!-- S04 Home -->
     <string name="home_continue_watching">Continue watching</string>
     <string name="home_recently_added">Recently added</string>
     <string name="home_favorites">Favorites</string>
+    <string name="home_see_all">See all</string>
     <string name="home_empty_title">No media in your library</string>
     <string name="home_empty_body">Scan your device storage or pick a folder to start watching.</string>
     <string name="home_banner_offline">Offline mode — local files only</string>
+    <string name="home_minutes_left">%1$d min left</string>
 
+    <!-- S05 Videos -->
     <string name="videos_search_hint">Search videos</string>
     <string name="videos_filter_all">All</string>
     <string name="videos_filter_unwatched">Unwatched</string>
     <string name="videos_filter_in_progress">In progress</string>
     <string name="videos_filter_favorites">Favorites</string>
+    <string name="videos_sort_name">Title (A to Z)</string>
+    <string name="videos_sort_date_added">Date added (newest)</string>
+    <string name="videos_sort_date_modified">Date modified</string>
+    <string name="videos_sort_duration">Duration</string>
+    <string name="videos_sort_size">Size</string>
+    <string name="videos_sort_last_played">Last played</string>
     <string name="videos_empty_title">No videos found</string>
     <string name="videos_empty_body">Scan your device folders or add a local folder to start watching.</string>
+    <string name="videos_filter_empty">Nothing matches this filter.</string>
+    <string name="videos_search_empty">No matches for \"%1$s\".</string>
 
+    <!-- S07 Images / S06 Folders / S09 Network -->
     <string name="images_search_hint">Search photos and folders</string>
     <string name="images_empty_title">No images found.</string>
     <string name="images_empty_body">Scan your device storage or pick a folder to browse photos.</string>
-
     <string name="folders_empty_title">No folders added yet</string>
     <string name="folders_empty_body">Pick a folder on your device or SD card to browse videos and images directly.</string>
-
     <string name="network_saved_shares">Saved shares</string>
     <string name="network_empty_title">No network shares or links</string>
     <string name="network_empty_body">Add an SMB or NFS share on your Wi-Fi network, or paste a direct stream link.</string>
 
-    <string name="coming_soon_m1">Library scanning and playback arrive in Milestone 1.</string>
-    <string name="coming_soon_m4">Folder browsing arrives in Milestone 4.</string>
+    <!-- S10 Player & Mini-player -->
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_replay">Replay</string>
+    <string name="player_previous">Previous video</string>
+    <string name="player_next">Next video</string>
+    <string name="player_skip_back">Skip back %1$d seconds</string>
+    <string name="player_skip_forward">Skip forward %1$d seconds</string>
+    <string name="player_no_next">No next item</string>
+    <string name="player_speed">Playback speed</string>
+    <string name="player_speed_value">%1$.2fx</string>
+    <string name="player_speed_short">%1$sx</string>
+    <string name="player_reset_zoom">Reset zoom</string>
+    <string name="player_volume_may_distort">%1$d%% (may distort)</string>
+    <string name="player_buffering">Buffering…</string>
+    <string name="player_ended_title">Playback finished</string>
+    <string name="player_error_title">Could not play %1$s</string>
+    <string name="player_cast">Cast</string>
+    <string name="player_pip">Picture-in-picture</string>
+    <string name="player_lock">Lock</string>
+    <string name="player_aspect">Aspect</string>
+    <string name="player_subs">Subs</string>
+    <string name="player_audio">Audio</string>
+    <string name="player_queue">Queue</string>
+    <string name="player_picture">Picture</string>
+    <string name="player_mini_expand">Open player</string>
+
+    <!-- Background Playback Service & Notification -->
+    <string name="notification_channel_playback">Playback</string>
+    <string name="notification_channel_playback_desc">Media playback controls while playing in the background</string>
+
+    <!-- Milestone deferrals (M2-M8) -->
+    <string name="coming_soon_m2">Picture controls and libmpv switching arrive in Milestone 2.</string>
+    <string name="coming_soon_m3">Subtitles, audio tracks, queue sheet, PiP, and lock arrive in Milestone 3.</string>
+    <string name="coming_soon_m4">Folder browsing, playlists, and file info arrive in Milestone 4.</string>
     <string name="coming_soon_m5">Image gallery and viewer arrive in Milestone 5.</string>
-    <string name="coming_soon_m6">Network shares and stream links arrive in Milestone 6.</string>
+    <string name="coming_soon_m6">Network shares, links, and casting arrive in Milestone 6.</string>
     <string name="coming_soon_m8">Full Settings arrive in Milestone 8.</string>
 
     <!-- Typed AppError messages -->

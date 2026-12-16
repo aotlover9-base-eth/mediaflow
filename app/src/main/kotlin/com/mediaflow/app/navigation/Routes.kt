@@ -3,6 +3,8 @@ package com.mediaflow.app.navigation
 import androidx.annotation.StringRes
 import com.mediaflow.app.R
 
+const val PLAYER_ROUTE = "player"
+
 /**
  * Top-level navigation routes for MediaFlow's five primary tabs.
  */

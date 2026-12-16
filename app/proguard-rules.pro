@@ -1,2 +1,5 @@
 # ProGuard / R8 keep rules for MediaFlow.
-# libVLC and libmpv JNI keep rules will be added in M1 and M2.
+
+# libVLC JNI callbacks and native classes
+-keep class org.videolan.libvlc.** { *; }
+-dontwarn org.videolan.libvlc.**

@@ -13,6 +13,12 @@ The following libraries and assets are included in the project:
 | AndroidX Navigation Compose (`androidx.navigation:navigation-compose`) | 2.10.2 | Apache-2.0 | Navigation graph and tab routing |
 | Dagger Hilt (`com.google.dagger:hilt-android`, `hilt-android-compiler`) | 2.61 | Apache-2.0 | Compile-time dependency injection |
 | AndroidX Hilt Navigation Compose (`androidx.hilt:hilt-navigation-compose`) | 1.4.0 | Apache-2.0 | Hilt ViewModel injection in Compose |
+| AndroidX Room (`androidx.room:room-runtime`, `room-ktx`, `room-compiler`, `room-testing`) | 2.8.5 | Apache-2.0 | Local SQLite database for library, resume, and history |
+| AndroidX DataStore Preferences (`androidx.datastore:datastore-preferences`) | 1.3.0 | Apache-2.0 | Typed key-value storage for app settings |
+| libVLC Android (`org.videolan.android:libvlc-all`) | 3.7.8 | LGPL-2.1-or-later | Default video and audio playback engine |
+| AndroidX Media3 Session (`androidx.media3:media3-session`) | 1.11.1 | Apache-2.0 | MediaSession, playback notification controls, and headset events |
 | JUnit 4 (`junit:junit`) | 4.13.2 | EPL-1.0 | JVM unit testing (test scope only) |
 | Kotlinx Coroutines Test (`org.jetbrains.kotlinx:kotlinx-coroutines-test`) | 1.11.0 | Apache-2.0 | Coroutine test dispatchers (test scope only) |
+| Robolectric (`org.robolectric:robolectric`) | 4.18.1 | MIT | JVM Android framework simulation for Room/DataStore tests |
+| AndroidX Test Core (`androidx.test:core`) | 1.7.0 | Apache-2.0 | Test `ApplicationProvider` context (test scope only) |
 | Nunito, Roboto, and Space Mono fonts | Google Fonts | OFL-1.1 / Apache-2.0 | Expressive, body, and technical metadata typography |
