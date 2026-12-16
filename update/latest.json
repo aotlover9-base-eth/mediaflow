@@ -1,11 +1,11 @@
 {
   "versionCode": 1,
   "versionName": "0.1.0",
-  "publishedAt": "2026-12-16T00:00:00Z",
+  "publishedAt": "2026-12-16T19:49:47Z",
   "minSdk": 31,
   "abi": "arm64-v8a",
-  "releaseNotes": "Initial MediaFlow 0.1.0 release.",
+  "releaseNotes": "Initial MediaFlow 0.1.0 release with dual playback engines (libVLC and libmpv), live picture filters, HDR tone-mapping, styled ASS/SRT/VTT subtitles, SMB/NFS shares, HTTP/HLS/DASH streaming, DLNA casting, Android Auto, Glance widget, and PIN/biometric app lock.",
   "githubApkUrl": "https://github.com/aotlover9-base-eth/mediaflow/releases/download/v0.1.0/mediaflow-0.1.0-arm64-v8a.apk",
   "driveApkUrl": "",
-  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  "sha256": "0413454590e25280f5a25c73c5888f0efc060f5afee6b98b3d0c6c8f9d42283a"
 }
