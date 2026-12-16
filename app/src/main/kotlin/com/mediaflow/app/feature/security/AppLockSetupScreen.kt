@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -272,6 +274,8 @@ fun AppLockSetupScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .imePadding()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(spacing.screenMargin),
         verticalArrangement = Arrangement.spacedBy(spacing.md),
@@ -495,7 +499,7 @@ fun AppLockSetupScreen(
                     Text(
                         text = stringResource(R.string.security_biometric_unavailable),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -527,6 +531,7 @@ fun AppLockSetupScreen(
                             selected = state.lockAfterSeconds == seconds,
                             onClick = { onSelectLockAfter(seconds) },
                             label = { Text(stringResource(labelRes)) },
+                            modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
                         )
                     }
                 }

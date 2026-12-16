@@ -395,9 +395,9 @@ class NetworkViewModel @Inject constructor(
         viewModelScope.launch {
             when (val res = shareRepository.saveShare(draft)) {
                 is AppResult.Success -> localState.update { it.copy(shareSheet = null, activeTab = NetworkTab.SHARES) }
-                is AppResult.Failure -> _effects.send(
-                    NetworkEffect.ShowMessage(text = res.error.detail, messageRes = res.error.messageRes),
-                )
+                is AppResult.Failure -> localState.update { state ->
+                    state.copy(shareSheet = state.shareSheet?.copy(testError = res.error))
+                }
             }
         }
     }

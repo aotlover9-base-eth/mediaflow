@@ -74,6 +74,7 @@
     <string name="network_save">Save</string>
     <string name="network_cancel">Cancel</string>
     <string name="network_add_link_title">Add stream link</string>
+    <string name="network_edit_link_title">Edit stream link</string>
     <string name="network_link_url">Stream URL</string>
     <string name="network_link_url_hint">https://…</string>
     <string name="network_link_paste">Paste</string>

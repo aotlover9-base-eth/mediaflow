@@ -11,10 +11,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -167,9 +170,11 @@ private fun VideoInfoSheetContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .imePadding()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = spacing.lg, vertical = spacing.sm)
-            .padding(bottom = spacing.lg),
+            .padding(bottom = spacing.xl),
         verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
         Row(
@@ -265,31 +270,44 @@ private fun VideoInfoSheetContent(
             FilledTonalButton(
                 onClick = onRenameClick,
                 shape = CircleShape,
+                contentPadding = PaddingValues(horizontal = spacing.sm),
                 modifier = Modifier
                     .weight(1f)
                     .defaultMinSize(minHeight = spacing.touchMin),
             ) {
                 Icon(imageVector = Icons.Rounded.Edit, contentDescription = null)
                 Spacer(modifier = Modifier.width(spacing.xs))
-                Text(text = stringResource(R.string.videos_action_rename), maxLines = 1)
+                Text(
+                    text = stringResource(R.string.videos_action_rename),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
 
             FilledTonalButton(
                 onClick = onShareClick,
                 shape = CircleShape,
+                contentPadding = PaddingValues(horizontal = spacing.sm),
                 modifier = Modifier
                     .weight(1f)
                     .defaultMinSize(minHeight = spacing.touchMin),
             ) {
                 Icon(imageVector = Icons.Rounded.Share, contentDescription = null)
                 Spacer(modifier = Modifier.width(spacing.xs))
-                Text(text = stringResource(R.string.videos_action_share), maxLines = 1)
+                Text(
+                    text = stringResource(R.string.videos_action_share),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
 
             FilledTonalButton(
                 onClick = onDeleteClick,
                 enabled = !info.isNetwork,
                 shape = CircleShape,
+                contentPadding = PaddingValues(horizontal = spacing.sm),
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -300,7 +318,12 @@ private fun VideoInfoSheetContent(
             ) {
                 Icon(imageVector = Icons.Rounded.Delete, contentDescription = null)
                 Spacer(modifier = Modifier.width(spacing.xs))
-                Text(text = stringResource(R.string.videos_action_delete), maxLines = 1)
+                Text(
+                    text = stringResource(R.string.videos_action_delete),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
 

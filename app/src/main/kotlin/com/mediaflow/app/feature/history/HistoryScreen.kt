@@ -3,6 +3,7 @@ package com.mediaflow.app.feature.history
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -57,6 +57,9 @@ import com.mediaflow.app.core.design.components.EmptyState
 import com.mediaflow.app.core.design.components.StatusBanner
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 import com.mediaflow.app.feature.dialogs.DeleteConfirmDialog
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * S17 History route matching Stitch 17-history with day grouping, pause switch, and clear all.
@@ -299,13 +302,11 @@ private fun HistoryEntryRow(
                         .width(64.dp)
                         .height(44.dp)
                         .clip(MaterialTheme.shapes.medium)
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.surfaceContainer,
-                                    MaterialTheme.colorScheme.surfaceContainerHighest,
-                                ),
-                            ),
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                            shape = MaterialTheme.shapes.medium,
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -349,6 +350,9 @@ private fun HistoryEntryRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    val timeText = remember(item.startedMs) {
+                        SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(item.startedMs))
+                    }
                     val statusText = when {
                         item.isMissing -> stringResource(R.string.history_file_not_found)
                         item.isFinished -> stringResource(R.string.history_finished)
@@ -358,7 +362,7 @@ private fun HistoryEntryRow(
                         )
                     }
                     Text(
-                        text = statusText,
+                        text = "$timeText \u2022 $statusText",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
