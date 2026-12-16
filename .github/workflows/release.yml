@@ -103,7 +103,7 @@ jobs:
           fi
           printf '\n\n### Checksums\n' >> "$NOTES_FILE"
           for sha in dist/*.sha256; do
-            [ -f "$sha" ] && printf '- `%s`\n' "$(cat "$sha")" >> "$NOTES_FILE"
+            [ -f "$sha" ] && printf -- '- `%s`\n' "$(cat "$sha")" >> "$NOTES_FILE"
           done
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
