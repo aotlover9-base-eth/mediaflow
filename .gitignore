@@ -1,0 +1,30 @@
+# Gradle and build output
+.gradle/
+build/
+app/build/
+*/build/
+.cxx/
+.kotlin/
+captures/
+
+# IDE and local config
+.idea/
+*.iml
+local.properties
+.DS_Store
+
+# Signing, keystores, APKs, and secrets
+*.jks
+*.keystore
+keystore.properties
+*.apk
+*.aab
+.env
+.env.*
+*credentials*
+*.pem
+*.p12
+
+# Local logs and caches
+*.log
+*.hprof
