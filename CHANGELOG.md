@@ -4,6 +4,12 @@ All notable user-facing changes to MediaFlow are documented in this file.
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-17
+- Calmed AMOLED dark-mode palette containers (`Lagoon` / `Berry`), `Home` Continue Watching card, `Settings` Quick Look card, and `EmptyState` / `PlaylistRow` badges so surfaces match `#000000` without neon glare.
+- Fixed black video thumbnails (added mid-clip `MediaMetadataRetriever` fallback in `ThumbnailCache`), wired real thumbnails + progress bar into `MiniPlayerBar`, and replaced `< 1 min` zero countdown with `< 1 min left`.
+- Decluttered `PlayerTopBar` on portrait phones (moving Orientation toggle to More menu on narrow widths), refined center Play/Pause contrast, added `48dp` touch targets + chapter tick alignment + scrub auto-hide lock on `SeekBar`, unified `AudioTab` slider & volume drag scales, exposed all `CropMode` / HDR / Color Range presets, and fixed `AbLoop.canEnable`, `QueueSheet` reorder stability, `ScreenshotSnackbar`, and `SleepTimerDialog` layout.
+- Fixed `AddToQueue` restarting current playback across Home, Videos, and Folders; wired `excludedFolders` scanning, `playerStyle` (`Mini-player`), live Network connectivity refresh, inline `AddShareSheet` errors, `imePadding().navigationBarsPadding()` on all bottom sheets (preventing clipped Save/Cancel buttons), collapsed `PlaylistEntryRow` action icons into a `More` menu, and fixed `LockScreen` landscape scrollability, `resetAllToDefaults()` App Lock preservation, `Biometric` switch gating, and `UpdateScreen` duplicate card / cached APK retry.
+
 ## [0.1.3] - 2026-12-17
 - Replaced heavy opaque black player top/bottom card boxes with translucent vertical gradient scrims so video stays visible behind the controls.
 - Replaced the bulky 16dp seek slider with a sleek 4dp track, 14dp circular thumb, centered chapter ticks, and compact translucent glass action pills.
