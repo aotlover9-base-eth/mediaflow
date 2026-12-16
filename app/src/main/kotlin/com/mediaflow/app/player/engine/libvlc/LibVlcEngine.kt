@@ -3,6 +3,7 @@ package com.mediaflow.app.player.engine.libvlc
 import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaCodecList
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -94,11 +95,12 @@ class LibVlcEngine @Inject constructor(
     private var mediaPlayer: MediaPlayer? = null
     private var equalizer: MediaPlayer.Equalizer? = null
     private var currentPfd: ParcelFileDescriptor? = null
+    private var currentSourceUri: Uri? = null
     private var surfaceRef: WeakReference<SurfaceView>? = null
-    private var hasOpenedCurrentSource = false
-    private var currentFps = 0f
-    private var currentWidth = 0
-    private var currentHeight = 0
+    @Volatile private var hasOpenedCurrentSource = false
+    @Volatile private var currentFps = 0f
+    @Volatile private var currentWidth = 0
+    @Volatile private var currentHeight = 0
     private var lastSubtitleEncoding = SubtitleEncodingOption.AUTO
     private var lastFilterOptions = FilterSettings()
 
@@ -132,7 +134,13 @@ class LibVlcEngine @Inject constructor(
             if (surfaceView.width > 0 && surfaceView.height > 0) {
                 vout.setWindowSize(surfaceView.width, surfaceView.height)
             }
-            vout.attachViews()
+            vout.attachViews { _, width, height, visibleWidth, visibleHeight, sarNum, sarDen ->
+                val resolvedW = if (visibleWidth > 0) visibleWidth else width
+                val resolvedH = if (visibleHeight > 0) visibleHeight else height
+                if (resolvedW > 0 && resolvedH > 0) {
+                    onVideoLayoutUpdated(resolvedW, resolvedH, sarNum, sarDen)
+                }
+            }
             if (currentFps > 0f) {
                 applySurfaceFrameRate(surfaceView, currentFps)
             }
@@ -175,6 +183,7 @@ class LibVlcEngine @Inject constructor(
                 val mp = mediaPlayer ?: return@withContext
 
                 hasOpenedCurrentSource = false
+                currentSourceUri = source.uri
                 currentFps = 0f
                 currentWidth = 0
                 currentHeight = 0
@@ -431,16 +440,12 @@ class LibVlcEngine @Inject constructor(
     }
 
     override suspend fun takeSnapshot(outputFile: File): AppResult<File> {
+        val mp = mediaPlayer
         val surfaceView = surfaceRef?.get()
-            ?: return AppResult.Failure(AppError.Unsupported("No active video surface"))
-        val surface = surfaceView.holder.surface
-        if (surface == null || !surface.isValid) {
-            return AppResult.Failure(AppError.Unsupported("Video surface is not ready"))
-        }
-
+        val surface = surfaceView?.holder?.surface
         val targetW = when {
             currentWidth > 0 && currentHeight > 0 -> currentWidth.coerceAtMost(3840)
-            surfaceView.width > 0 -> surfaceView.width
+            surfaceView != null && surfaceView.width > 0 -> surfaceView.width
             else -> 1280
         }
         val targetH = when {
@@ -448,31 +453,20 @@ class LibVlcEngine @Inject constructor(
                 val scale = targetW.toFloat() / currentWidth.toFloat()
                 (currentHeight * scale).roundToInt().coerceAtLeast(1)
             }
-            surfaceView.height > 0 -> surfaceView.height
+            surfaceView != null && surfaceView.height > 0 -> surfaceView.height
             else -> 720
         }
 
-        val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
-        val copyResult = suspendCancellableCoroutine { cont ->
-            val handler = Handler(Looper.getMainLooper())
-            runCatching {
-                PixelCopy.request(
-                    surface,
-                    bitmap,
-                    { resultCode ->
-                        if (cont.isActive) cont.resume(resultCode)
-                    },
-                    handler,
-                )
-            }.onFailure {
-                if (cont.isActive) cont.resume(PixelCopy.ERROR_UNKNOWN)
-            }
+        var capturedBitmap: Bitmap? = null
+        if (surfaceView != null && surface != null && surface.isValid) {
+            capturedBitmap = requestPixelCopy(surfaceView, surface, targetW, targetH)
         }
-
-        if (copyResult != PixelCopy.SUCCESS) {
-            bitmap.recycle()
-            return AppResult.Failure(AppError.Unknown("Snapshot capture failed ($copyResult)"))
+        if (capturedBitmap == null) {
+            val posMs = runCatching { mp?.time?.coerceAtLeast(0L) ?: 0L }.getOrDefault(0L)
+            capturedBitmap = captureFrameWithMetadataRetriever(posMs)
         }
+        val bitmap = capturedBitmap
+            ?: return AppResult.Failure(AppError.Unknown("Snapshot capture unavailable for this video surface"))
 
         return withContext(dispatchers.io) {
             try {
@@ -496,6 +490,68 @@ class LibVlcEngine @Inject constructor(
             } finally {
                 bitmap.recycle()
             }
+        }
+    }
+
+    private suspend fun requestPixelCopy(
+        surfaceView: SurfaceView,
+        surface: Surface,
+        width: Int,
+        height: Int,
+    ): Bitmap? {
+        val candidate = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val viewResult = suspendCancellableCoroutine { cont ->
+            val handler = Handler(Looper.getMainLooper())
+            runCatching {
+                PixelCopy.request(
+                    surfaceView,
+                    candidate,
+                    { resultCode -> if (cont.isActive) cont.resume(resultCode) },
+                    handler,
+                )
+            }.onFailure {
+                if (cont.isActive) cont.resume(PixelCopy.ERROR_UNKNOWN)
+            }
+        }
+        if (viewResult == PixelCopy.SUCCESS) return candidate
+
+        val surfaceResult = suspendCancellableCoroutine { cont ->
+            val handler = Handler(Looper.getMainLooper())
+            runCatching {
+                PixelCopy.request(
+                    surface,
+                    candidate,
+                    { resultCode -> if (cont.isActive) cont.resume(resultCode) },
+                    handler,
+                )
+            }.onFailure {
+                if (cont.isActive) cont.resume(PixelCopy.ERROR_UNKNOWN)
+            }
+        }
+        if (surfaceResult == PixelCopy.SUCCESS) return candidate
+
+        LocalLog.w("LibVlcEngine", "PixelCopy failed (view=$viewResult, surface=$surfaceResult)")
+        candidate.recycle()
+        return null
+    }
+
+    private suspend fun captureFrameWithMetadataRetriever(positionMs: Long): Bitmap? = withContext(dispatchers.io) {
+        val uri = currentSourceUri ?: return@withContext null
+        val retriever = MediaMetadataRetriever()
+        try {
+            when (uri.scheme?.lowercase()) {
+                "content", "file", null -> retriever.setDataSource(context, uri)
+                "http", "https" -> retriever.setDataSource(uri.toString(), emptyMap())
+                else -> return@withContext null
+            }
+            val timeUs = (positionMs.coerceAtLeast(0L)) * 1_000L
+            retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST)
+                ?: retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+        } catch (t: Throwable) {
+            LocalLog.w("LibVlcEngine", "MediaMetadataRetriever snapshot fallback failed: ${t.message}")
+            null
+        } finally {
+            runCatching { retriever.release() }
         }
     }
 
@@ -530,6 +586,8 @@ class LibVlcEngine @Inject constructor(
             MediaPlayer.Event.TimeChanged -> {
                 if (!hasOpenedCurrentSource && mp.length > 0L) {
                     emitOpenedEvent(mp)
+                } else if (currentWidth == 0 || currentHeight == 0) {
+                    refreshVideoSize(mp)
                 }
                 _events.tryEmit(
                     EngineEvent.PositionChanged(
@@ -555,12 +613,81 @@ class LibVlcEngine @Inject constructor(
                 _events.tryEmit(EngineEvent.Error(AppError.Corrupt("Playback failed in libVLC")))
             }
 
+            MediaPlayer.Event.Vout -> {
+                if (event.voutCount > 0) {
+                    refreshVideoSize(mp)
+                }
+            }
+
             MediaPlayer.Event.ESAdded,
             MediaPlayer.Event.ESDeleted,
             MediaPlayer.Event.ESSelected,
             -> {
+                refreshVideoSize(mp)
                 emitTracks(mp)
             }
+        }
+    }
+
+    private fun onVideoLayoutUpdated(width: Int, height: Int, sarNum: Int, sarDen: Int) {
+        val mp = mediaPlayer
+        val videoTrack = runCatching { mp?.currentVideoTrack }.getOrNull()
+        val fps = if (videoTrack != null && videoTrack.frameRateDen > 0) {
+            videoTrack.frameRateNum.toFloat() / videoTrack.frameRateDen.toFloat()
+        } else {
+            currentFps
+        }
+        val finalW = videoTrack?.width?.takeIf { it > 0 } ?: width
+        val finalH = videoTrack?.height?.takeIf { it > 0 } ?: height
+        if (finalW <= 0 || finalH <= 0) return
+
+        currentWidth = finalW
+        currentHeight = finalH
+        if (fps > 0f && fps != currentFps) {
+            currentFps = fps
+            surfaceRef?.get()?.let { applySurfaceFrameRate(it, fps) }
+        }
+        _events.tryEmit(
+            EngineEvent.VideoSizeChanged(
+                width = finalW,
+                height = finalH,
+                frameRate = fps,
+                videoCodec = videoTrack?.codec.orEmpty(),
+                hdrType = detectHdrType(mp?.media),
+                sarNum = (videoTrack?.sarNum?.takeIf { it > 0 } ?: sarNum).coerceAtLeast(1),
+                sarDen = (videoTrack?.sarDen?.takeIf { it > 0 } ?: sarDen).coerceAtLeast(1),
+            ),
+        )
+    }
+
+    private fun refreshVideoSize(mp: MediaPlayer) {
+        val videoTrack = runCatching { mp.currentVideoTrack }.getOrNull() ?: return
+        val w = videoTrack.width
+        val h = videoTrack.height
+        if (w <= 0 || h <= 0) return
+        val fps = if (videoTrack.frameRateDen > 0) {
+            videoTrack.frameRateNum.toFloat() / videoTrack.frameRateDen.toFloat()
+        } else {
+            currentFps
+        }
+        if (w != currentWidth || h != currentHeight || (fps > 0f && currentFps == 0f)) {
+            currentWidth = w
+            currentHeight = h
+            if (fps > 0f) {
+                currentFps = fps
+                surfaceRef?.get()?.let { applySurfaceFrameRate(it, fps) }
+            }
+            _events.tryEmit(
+                EngineEvent.VideoSizeChanged(
+                    width = w,
+                    height = h,
+                    frameRate = fps,
+                    videoCodec = videoTrack.codec.orEmpty(),
+                    hdrType = detectHdrType(mp.media),
+                    sarNum = videoTrack.sarNum.takeIf { it > 0 } ?: 1,
+                    sarDen = videoTrack.sarDen.takeIf { it > 0 } ?: 1,
+                ),
+            )
         }
     }
 
@@ -584,6 +711,9 @@ class LibVlcEngine @Inject constructor(
         val audioDesc = mp.audioTracks?.firstOrNull { it.id == mp.audioTrack }
         val media = mp.media
         val audioMeta = findTrackMeta(media, IMedia.Track.Type.Audio, mp.audioTrack)
+        val hasVideoTrack = (width > 0 && height > 0) ||
+            (runCatching { mp.videoTracksCount }.getOrDefault(0) > 0) ||
+            hasMediaVideoTrack(media)
 
         _events.tryEmit(
             EngineEvent.Opened(
@@ -597,15 +727,30 @@ class LibVlcEngine @Inject constructor(
                 bitrate = videoTrack?.bitrate?.toLong() ?: 0L,
                 sarNum = videoTrack?.sarNum?.takeIf { it > 0 } ?: 1,
                 sarDen = videoTrack?.sarDen?.takeIf { it > 0 } ?: 1,
+                hasVideoTrack = hasVideoTrack,
             ),
         )
         emitTracks(mp)
         emitChapters(mp)
     }
 
+    private fun hasMediaVideoTrack(media: IMedia?): Boolean {
+        if (media == null) return false
+        return runCatching {
+            val count = media.trackCount
+            for (i in 0 until count) {
+                if (media.getTrack(i).type == IMedia.Track.Type.Video) return@runCatching true
+            }
+            false
+        }.getOrDefault(false)
+    }
+
     private fun emitTracks(mp: MediaPlayer) {
         val media = mp.media
         val currentAudio = mp.audioTrack
+        val hasVideoTrack = (currentWidth > 0 && currentHeight > 0) ||
+            (runCatching { mp.videoTracksCount }.getOrDefault(0) > 0) ||
+            hasMediaVideoTrack(media)
         val audio = mp.audioTracks?.map { track ->
             val meta = findTrackMeta(media, IMedia.Track.Type.Audio, track.id) as? IMedia.AudioTrack
             MediaTrackInfo(
@@ -636,7 +781,13 @@ class LibVlcEngine @Inject constructor(
             )
         }.orEmpty()
 
-        _events.tryEmit(EngineEvent.TracksChanged(audioTracks = audio, subtitleTracks = subs))
+        _events.tryEmit(
+            EngineEvent.TracksChanged(
+                audioTracks = audio,
+                subtitleTracks = subs,
+                hasVideoTrack = hasVideoTrack,
+            ),
+        )
     }
 
     private fun emitChapters(mp: MediaPlayer) {

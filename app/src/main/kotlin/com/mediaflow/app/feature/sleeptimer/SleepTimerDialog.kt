@@ -2,6 +2,7 @@ package com.mediaflow.app.feature.sleeptimer
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -127,10 +128,13 @@ fun SleepTimerDialog(
                                     modifier = Modifier
                                         .weight(1f)
                                         .defaultMinSize(minHeight = spacing.touchMin),
+                                    contentPadding = PaddingValues(horizontal = spacing.sm, vertical = spacing.xs),
                                 ) {
                                     Text(
                                         text = stringResource(R.string.sleep_timer_minutes_preset, minutes),
                                         style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        softWrap = false,
                                     )
                                 }
                             }

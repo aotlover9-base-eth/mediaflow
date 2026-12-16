@@ -208,11 +208,12 @@ fun SeekBar(
                                 val frac = (chapter.startMs.toFloat() / duration.toFloat()).coerceIn(0.02f, 0.98f)
                                 Box(
                                     modifier = Modifier
-                                        .offset(x = trackWidth * frac)
+                                        .align(Alignment.CenterStart)
+                                        .offset(x = 10.dp + (trackWidth - 20.dp) * frac)
                                         .width(2.dp)
                                         .height(spacing.sm)
                                         .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.85f)),
+                                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)),
                                 )
                             }
                         }

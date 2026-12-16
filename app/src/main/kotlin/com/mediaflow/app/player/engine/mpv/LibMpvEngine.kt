@@ -129,6 +129,8 @@ class LibMpvEngine @Inject constructor(
         instance.observeProperty("track-list/count", MPVLib.MpvFormat.MPV_FORMAT_INT64)
         instance.observeProperty("chapter-list/count", MPVLib.MpvFormat.MPV_FORMAT_INT64)
         instance.observeProperty("drop-frame-count", MPVLib.MpvFormat.MPV_FORMAT_INT64)
+        instance.observeProperty("video-params/w", MPVLib.MpvFormat.MPV_FORMAT_INT64)
+        instance.observeProperty("video-params/h", MPVLib.MpvFormat.MPV_FORMAT_INT64)
         mpv = instance
     }
 
@@ -570,6 +572,7 @@ class LibMpvEngine @Inject constructor(
         when (property) {
             "track-list/count" -> emitTracks()
             "chapter-list/count" -> emitChapters()
+            "video-params/w", "video-params/h" -> emitVideoSizeUpdate()
             "drop-frame-count" -> {
                 if (value > 0L) {
                     _events.tryEmit(EngineEvent.FrameDropWarning(value))
@@ -625,6 +628,7 @@ class LibMpvEngine @Inject constructor(
         val bitrate = (instance.getPropertyDouble("video-bitrate") ?: 0.0).roundToLong()
 
         val hdrType = detectHdrType(vCodec, transfer)
+        val hasVideoTrack = (width > 0 && height > 0) || hasMpvVideoTrack(instance)
 
         _events.tryEmit(
             EngineEvent.Opened(
@@ -641,6 +645,7 @@ class LibMpvEngine @Inject constructor(
                 colorRange = range,
                 colorPrimaries = primaries,
                 colorTransfer = transfer,
+                hasVideoTrack = hasVideoTrack,
             ),
         )
         _events.tryEmit(EngineEvent.PlayStateChanged(isPlaying = !(instance.getPropertyBoolean("pause") ?: false)))
@@ -648,11 +653,45 @@ class LibMpvEngine @Inject constructor(
         emitChapters()
     }
 
+    private fun emitVideoSizeUpdate() {
+        val instance = mpv ?: return
+        val w = instance.getPropertyInt("video-params/w") ?: instance.getPropertyInt("width") ?: 0
+        val h = instance.getPropertyInt("video-params/h") ?: instance.getPropertyInt("height") ?: 0
+        if (w <= 0 || h <= 0) return
+        val fps = (instance.getPropertyDouble("container-fps")
+            ?: instance.getPropertyDouble("estimated-vf-fps")
+            ?: 0.0).toFloat()
+        if (fps > 0f && fps != currentFps) {
+            currentFps = fps
+            surfaceRef?.get()?.let { applySurfaceFrameRate(it, fps) }
+        }
+        val vCodec = instance.getPropertyString("video-codec").orEmpty()
+        val transfer = instance.getPropertyString("video-params/gamma").orEmpty()
+        _events.tryEmit(
+            EngineEvent.VideoSizeChanged(
+                width = w,
+                height = h,
+                frameRate = fps,
+                videoCodec = vCodec,
+                hdrType = detectHdrType(vCodec, transfer),
+            ),
+        )
+    }
+
+    private fun hasMpvVideoTrack(instance: MPVLib): Boolean {
+        val count = instance.getPropertyInt("track-list/count") ?: 0
+        for (i in 0 until count) {
+            if (instance.getPropertyString("track-list/$i/type") == "video") return true
+        }
+        return false
+    }
+
     private fun emitTracks() {
         val instance = mpv ?: return
         val count = instance.getPropertyInt("track-list/count") ?: 0
         val audio = mutableListOf<MediaTrackInfo>()
         val subs = mutableListOf<MediaTrackInfo>()
+        var hasVideo = false
         for (i in 0 until count) {
             val type = instance.getPropertyString("track-list/$i/type").orEmpty()
             val id = instance.getPropertyInt("track-list/$i/id") ?: continue
@@ -666,6 +705,7 @@ class LibMpvEngine @Inject constructor(
             val label = title.ifBlank { lang.ifBlank { "Track $id" } }
 
             when (type) {
+                "video" -> hasVideo = true
                 "audio" -> audio.add(
                     MediaTrackInfo(
                         id = id,
@@ -692,7 +732,13 @@ class LibMpvEngine @Inject constructor(
                 )
             }
         }
-        _events.tryEmit(EngineEvent.TracksChanged(audioTracks = audio, subtitleTracks = subs))
+        _events.tryEmit(
+            EngineEvent.TracksChanged(
+                audioTracks = audio,
+                subtitleTracks = subs,
+                hasVideoTrack = hasVideo,
+            ),
+        )
     }
 
     private fun emitChapters() {

@@ -1,9 +1,6 @@
-# MediaFlow 0.1.0
+# MediaFlow 0.1.1
 
-- Local video and image library with MediaStore scanning, SAF folder browsing, favorites, playlists, bookmarks, and watch history.
-- Dual playback engines with libVLC by default and switchable libmpv support, automatic fallback, and position preservation.
-- Live picture filters, presets, HDR tone-mapping, aspect/crop/rotate/flip controls, A-B loop, frame step, sleep timer, and native screenshots.
-- Styled ASS/SRT/VTT subtitles, automatic sidecar discovery, external subtitle loading, multi-audio track switching, and Picture-in-Picture mode.
-- SMB and NFS share browsing with Keystore-encrypted credentials, direct HTTP/HLS/DASH link playback, and DLNA/UPnP TV casting.
-- Android Auto audio browse tree, home-screen Glance widget, launcher shortcuts, and PIN or biometric app lock.
-- Material 3 Expressive themes (Sunrise, Lagoon, Berry, AMOLED Pure Black) and manual self-updates from GitHub or Google Drive.
+- Fixed video track detection in libVLC and libmpv so the audio-only card never covers playing video and top-bar resolution/FPS appear accurately.
+- Fixed portrait center player controls so transport buttons stay centered without edge clipping or duplicate icons, with clean -1f/+1f frame-step pills below when paused.
+- Improved screenshot capture reliability on libVLC using SurfaceView PixelCopy with MediaMetadataRetriever frame extraction fallback.
+- Aligned seek-bar chapter ticks and fixed Sleep timer "120 min" chip wrapping.

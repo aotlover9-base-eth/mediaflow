@@ -25,6 +25,10 @@
     <string name="player_skip_credits">Skip credits</string>
     <string name="player_prev_chapter">Previous chapter</string>
     <string name="player_next_chapter">Next chapter</string>
+    <string name="player_prev_chapter_short">Prev ch</string>
+    <string name="player_next_chapter_short">Next ch</string>
+    <string name="player_frame_step_back_short">-1f</string>
+    <string name="player_frame_step_forward_short">+1f</string>
     <string name="player_mark_intro_start">Mark intro start</string>
     <string name="player_mark_intro_end">Mark intro end</string>
     <string name="player_mark_credits_start">Mark credits start</string>

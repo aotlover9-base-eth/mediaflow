@@ -1353,12 +1353,44 @@ class PlaybackController @Inject constructor(
                         sarDen = event.sarDen,
                         resolvedColor = resolvedColor,
                         isLive = isLiveStream,
-                        hasVideo = event.width > 0 && event.height > 0,
+                        hasVideo = event.hasVideoTrack || (event.width > 0 && event.height > 0),
                         error = null,
                     )
                 }
                 loadSidecarSubtitlesIfLocal()
                 startPeriodicSave()
+            }
+
+            is EngineEvent.VideoSizeChanged -> {
+                _state.update { state ->
+                    val newFps = if (event.frameRate > 0f) event.frameRate else state.frameRate
+                    val newCodec = event.videoCodec.ifBlank { state.videoCodec }
+                    val newHdr = event.hdrType.ifBlank { state.hdrType }
+                    val resolvedColor = if (state.width == 0 && event.height > 0) {
+                        ColorMatrixResolver.resolve(
+                            overrideMode = state.colorMatrixMode,
+                            overrideRange = state.colorRange,
+                            streamMatrix = "",
+                            streamRange = "",
+                            streamPrimaries = "",
+                            streamTransfer = "",
+                            videoHeight = event.height,
+                        )
+                    } else {
+                        state.resolvedColor
+                    }
+                    state.copy(
+                        width = if (event.width > 0) event.width else state.width,
+                        height = if (event.height > 0) event.height else state.height,
+                        frameRate = newFps,
+                        videoCodec = newCodec,
+                        hdrType = newHdr,
+                        sarNum = event.sarNum.coerceAtLeast(1),
+                        sarDen = event.sarDen.coerceAtLeast(1),
+                        resolvedColor = resolvedColor,
+                        hasVideo = state.hasVideo || (event.width > 0 && event.height > 0),
+                    )
+                }
             }
 
             is EngineEvent.PositionChanged -> {
@@ -1440,6 +1472,7 @@ class PlaybackController @Inject constructor(
                         selectedAudioTrackId = selectedAudio,
                         selectedSubtitleTrackId = selectedSub,
                         hasAudio = event.audioTracks.isNotEmpty(),
+                        hasVideo = event.hasVideoTrack?.let { hasVid -> it.width > 0 || hasVid } ?: it.hasVideo,
                     )
                 }
                 if (!autoTracksAppliedForCurrent && (event.audioTracks.isNotEmpty() || event.subtitleTracks.isNotEmpty())) {

@@ -285,7 +285,7 @@ private fun SettingsOverviewScreen(
             subtitle = stringResource(R.string.settings_player_desc),
             iconBg = MaterialTheme.colorScheme.primaryContainer,
             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-            badgeText = settings.engineDefault,
+            badgeText = if (settings.engineDefault.equals("libmpv", ignoreCase = true)) "libmpv" else "libVLC",
             onClick = { onSelectSection(SettingsSection.PLAYER) },
         )
         SettingsOverviewRow(

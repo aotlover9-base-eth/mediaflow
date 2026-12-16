@@ -4,6 +4,12 @@ All notable user-facing changes to MediaFlow are documented in this file.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-17
+- Fixed video-track detection in `libVLC` and `libmpv` so real videos no longer show the audio-only card or miss top-bar resolution/FPS metadata.
+- Fixed S10 center transport bar overflowing on portrait screens and removed duplicate frame-step icons by moving frame-step (`-1f` / `+1f`) and chapter-step pills cleanly below the 5-button transport row.
+- Added `PixelCopy(SurfaceView)` + `MediaMetadataRetriever` fallback so screenshots save reliably on hardware-decoded video surfaces.
+- Aligned chapter tick marks cleanly along the seek bar track, prevented `120 min` wrapping in Sleep timer, and formatted `libVLC` in Settings.
+
 ## [0.1.0] - 2026-12-17
 
 ### M2–M3: Dual Engines, Picture Quality, Subtitles, Audio, Queue & Windowing

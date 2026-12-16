@@ -113,6 +113,17 @@ sealed interface EngineEvent {
         val colorRange: String = "",
         val colorPrimaries: String = "",
         val colorTransfer: String = "",
+        val hasVideoTrack: Boolean = width > 0 && height > 0,
+    ) : EngineEvent
+
+    data class VideoSizeChanged(
+        val width: Int,
+        val height: Int,
+        val frameRate: Float = 0f,
+        val videoCodec: String = "",
+        val hdrType: String = "",
+        val sarNum: Int = 1,
+        val sarDen: Int = 1,
     ) : EngineEvent
 
     data class PositionChanged(val positionMs: Long, val durationMs: Long) : EngineEvent
@@ -122,6 +133,7 @@ sealed interface EngineEvent {
     data class TracksChanged(
         val audioTracks: List<MediaTrackInfo>,
         val subtitleTracks: List<MediaTrackInfo>,
+        val hasVideoTrack: Boolean? = null,
     ) : EngineEvent
 
     data class ChaptersChanged(val chapters: List<ChapterInfo>) : EngineEvent
