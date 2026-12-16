@@ -74,6 +74,9 @@ android {
     }
 
     packaging {
+        jniLibs {
+            pickFirsts += "lib/arm64-v8a/libc++_shared.so"
+        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
