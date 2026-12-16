@@ -125,7 +125,10 @@ fun MediaPermissionBanner(
                         tint = badgeIconTint,
                     )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                ) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,

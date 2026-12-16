@@ -217,7 +217,7 @@ fun SubtitlesTab(
             Slider(
                 value = style.textSizeSp.toFloat(),
                 onValueChange = { v -> onUpdateStyle { it.copy(textSizeSp = v.roundToInt()) } },
-                valueRange = 12f..36f,
+                valueRange = 12f..48f,
             )
 
             ColorSwatchRow(
@@ -346,29 +346,36 @@ private fun ColorSwatchRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text = label, style = MaterialTheme.typography.labelLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
             SubtitleColorOption.entries.forEach { option ->
                 val isSelected = option == selected
                 Box(
                     modifier = Modifier
-                        .size(spacing.xl)
+                        .defaultMinSize(minWidth = spacing.touchMin, minHeight = spacing.touchMin)
                         .clip(CircleShape)
-                        .background(Color(option.argb))
-                        .border(
-                            width = if (isSelected) 3.dp else 1.dp,
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outline
-                            },
-                            shape = CircleShape,
-                        )
                         .clickable(
                             role = Role.RadioButton,
                             onClickLabel = option.name.lowercase(),
                             onClick = { onSelect(option) },
                         ),
-                )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(spacing.xl)
+                            .clip(CircleShape)
+                            .background(Color(option.argb))
+                            .border(
+                                width = if (isSelected) 3.dp else 1.dp,
+                                color = if (isSelected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.outline
+                                },
+                                shape = CircleShape,
+                            ),
+                    )
+                }
             }
         }
     }

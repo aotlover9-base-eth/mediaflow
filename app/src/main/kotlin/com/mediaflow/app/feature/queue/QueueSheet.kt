@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -46,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -229,8 +231,11 @@ fun QueueSheet(
                     )
                 } else {
                     val currentItem = queue.currentItem
-                    val upcomingIndexed = queue.items.mapIndexedNotNull { idx, item ->
-                        if (idx == queue.currentIndex) null else idx to item
+                    val occurrenceCounts = mutableMapOf<String, Int>()
+                    val keyedUpcoming = queue.items.mapIndexedNotNull { idx, item ->
+                        val count = (occurrenceCounts[item.mediaId] ?: 0) + 1
+                        occurrenceCounts[item.mediaId] = count
+                        if (idx == queue.currentIndex) null else Triple(idx, item, "${item.mediaId}#$count")
                     }
 
                     LazyColumn(
@@ -240,7 +245,7 @@ fun QueueSheet(
                         verticalArrangement = Arrangement.spacedBy(spacing.xs),
                     ) {
                         if (currentItem != null) {
-                            item(key = "current_${currentItem.mediaId}_${queue.currentIndex}") {
+                            item(key = "current_${currentItem.mediaId}") {
                                 QueueRow(
                                     item = currentItem,
                                     isCurrent = true,
@@ -256,11 +261,11 @@ fun QueueSheet(
                         }
 
                         itemsIndexed(
-                            items = upcomingIndexed,
-                            key = { _, pair -> "${pair.first}_${pair.second.mediaId}" },
-                        ) { listPos, (queueIdx, item) ->
-                            val prevTarget = upcomingIndexed.getOrNull(listPos - 1)?.first
-                            val nextTarget = upcomingIndexed.getOrNull(listPos + 1)?.first
+                            items = keyedUpcoming,
+                            key = { _, entry -> entry.third },
+                        ) { listPos, (queueIdx, item, _) ->
+                            val prevTarget = keyedUpcoming.getOrNull(listPos - 1)?.first
+                            val nextTarget = keyedUpcoming.getOrNull(listPos + 1)?.first
                             QueueRow(
                                 item = item,
                                 isCurrent = false,
@@ -300,6 +305,9 @@ private fun QueueRow(
     val spacing = LocalMediaFlowSpacing.current
     val rowThresholdPx = with(LocalDensity.current) { spacing.xxl.toPx() }
     var dragAccumulator by remember { mutableFloatStateOf(0f) }
+    val currentCanMoveUp by rememberUpdatedState(canMoveUp)
+    val currentCanMoveDown by rememberUpdatedState(canMoveDown)
+    val currentOnDragSwap by rememberUpdatedState(onDragSwap)
 
     Surface(
         onClick = onSelect,
@@ -343,12 +351,12 @@ private fun QueueRow(
                                     onDrag = { change, dragAmount ->
                                         change.consume()
                                         dragAccumulator += dragAmount.y
-                                        if (dragAccumulator <= -rowThresholdPx && canMoveUp) {
+                                        if (dragAccumulator <= -rowThresholdPx && currentCanMoveUp) {
                                             dragAccumulator = 0f
-                                            onDragSwap(-1)
-                                        } else if (dragAccumulator >= rowThresholdPx && canMoveDown) {
+                                            currentOnDragSwap(-1)
+                                        } else if (dragAccumulator >= rowThresholdPx && currentCanMoveDown) {
                                             dragAccumulator = 0f
-                                            onDragSwap(1)
+                                            currentOnDragSwap(1)
                                         }
                                     },
                                 )
@@ -509,18 +517,30 @@ private fun QueueVideoPicker(
                             FilledTonalButton(
                                 onClick = { onAddVideo(video, true) },
                                 shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = spacing.sm, vertical = spacing.xs),
                                 modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
                             ) {
-                                Text(text = stringResource(R.string.queue_play_next))
+                                Text(
+                                    text = stringResource(R.string.queue_play_next),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                             Button(
                                 onClick = { onAddVideo(video, false) },
                                 shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = spacing.sm, vertical = spacing.xs),
                                 modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
                             ) {
                                 Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
                                 Spacer(modifier = Modifier.width(spacing.xs))
-                                Text(text = stringResource(R.string.queue_append))
+                                Text(
+                                    text = stringResource(R.string.queue_append),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                     }

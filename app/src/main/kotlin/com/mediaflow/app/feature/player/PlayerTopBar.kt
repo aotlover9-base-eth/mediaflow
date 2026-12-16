@@ -42,8 +42,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.mediaflow.app.R
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 
@@ -81,6 +83,7 @@ fun PlayerTopBar(
 ) {
     val spacing = LocalMediaFlowSpacing.current
     var menuExpanded by remember { mutableStateOf(false) }
+    val isNarrowPortrait = LocalConfiguration.current.screenWidthDp < 480
 
     Row(
         modifier = modifier
@@ -127,26 +130,31 @@ fun PlayerTopBar(
             }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (isNarrowPortrait) 0.dp else spacing.xs),
+        ) {
             val orientationDesc = when (sessionOrientation) {
                 SessionOrientation.AUTO -> stringResource(R.string.player_orientation_auto)
                 SessionOrientation.PORTRAIT -> stringResource(R.string.player_orientation_portrait)
                 SessionOrientation.LANDSCAPE -> stringResource(R.string.player_orientation_landscape)
             }
-            IconButton(
-                onClick = onCycleOrientation,
-                colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White),
-                modifier = Modifier.defaultMinSize(minWidth = spacing.touchMin, minHeight = spacing.touchMin),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.ScreenRotation,
-                    contentDescription = "${stringResource(R.string.player_orientation)}: $orientationDesc",
-                    tint = if (sessionOrientation != SessionOrientation.AUTO) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        Color.White
-                    },
-                )
+            if (!isNarrowPortrait) {
+                IconButton(
+                    onClick = onCycleOrientation,
+                    colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White),
+                    modifier = Modifier.defaultMinSize(minWidth = spacing.touchMin, minHeight = spacing.touchMin),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ScreenRotation,
+                        contentDescription = "${stringResource(R.string.player_orientation)}: $orientationDesc",
+                        tint = if (sessionOrientation != SessionOrientation.AUTO) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            Color.White
+                        },
+                    )
+                }
             }
             IconButton(
                 onClick = onCast,
@@ -185,6 +193,16 @@ fun PlayerTopBar(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false },
                     ) {
+                        if (isNarrowPortrait) {
+                            PlayerMenuItem(
+                                icon = Icons.Rounded.ScreenRotation,
+                                label = "${stringResource(R.string.player_orientation)}: $orientationDesc",
+                                onClick = {
+                                    menuExpanded = false
+                                    onCycleOrientation()
+                                },
+                            )
+                        }
                         PlayerMenuItem(
                             icon = Icons.Rounded.Info,
                             label = stringResource(R.string.player_info),

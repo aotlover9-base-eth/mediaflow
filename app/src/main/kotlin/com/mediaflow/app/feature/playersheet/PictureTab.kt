@@ -34,6 +34,7 @@ import com.mediaflow.app.data.prefs.UpscalingMode
 import com.mediaflow.app.feature.player.EngineCapabilitiesUi
 import com.mediaflow.app.feature.player.PictureFiltersState
 import com.mediaflow.app.feature.player.PicturePreset
+import com.mediaflow.app.player.picture.ColorRange
 import kotlin.math.roundToInt
 
 /**
@@ -44,6 +45,8 @@ import kotlin.math.roundToInt
 fun PictureTab(
     filters: PictureFiltersState,
     toneMapping: ToneMappingMode,
+    hdrOutput: Boolean = true,
+    colorRange: ColorRange = ColorRange.AUTO,
     upscalingMode: UpscalingMode,
     sharpenStrength: Int,
     motionSmoothing: Boolean,
@@ -59,6 +62,8 @@ fun PictureTab(
         hue: Int?,
     ) -> Unit,
     onSelectToneMapping: (ToneMappingMode) -> Unit,
+    onSetHdrOutput: (Boolean) -> Unit = {},
+    onSetColorRange: (ColorRange) -> Unit = {},
     onSelectUpscaling: (UpscalingMode) -> Unit,
     onSetSharpenStrength: (Int) -> Unit,
     onSetMotionSmoothing: (Boolean) -> Unit,
@@ -167,6 +172,31 @@ fun PictureTab(
                         FilterChip(
                             selected = toneMapping == mode,
                             onClick = { onSelectToneMapping(mode) },
+                            label = { Text(text = stringResource(labelRes)) },
+                            shape = CircleShape,
+                            modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
+                        )
+                    }
+                }
+                SwitchRow(
+                    label = stringResource(R.string.picture_hdr_output),
+                    checked = hdrOutput,
+                    onCheckedChange = onSetHdrOutput,
+                )
+                Text(
+                    text = stringResource(R.string.picture_color_range),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    ColorRange.entries.forEach { range ->
+                        val labelRes = when (range) {
+                            ColorRange.AUTO -> R.string.picture_color_range_auto
+                            ColorRange.LIMITED -> R.string.picture_color_range_limited
+                            ColorRange.FULL -> R.string.picture_color_range_full
+                        }
+                        FilterChip(
+                            selected = colorRange == range,
+                            onClick = { onSetColorRange(range) },
                             label = { Text(text = stringResource(labelRes)) },
                             shape = CircleShape,
                             modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),

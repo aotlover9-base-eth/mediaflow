@@ -55,6 +55,7 @@ fun SeekBar(
     activeChapterIndex: Int,
     abLoop: AbLoopState,
     onSeekTo: (Long) -> Unit,
+    onScrubbingChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
@@ -71,6 +72,7 @@ fun SeekBar(
     val shownPosMs = if (isScrubbing && duration > 0L) (scrubFraction * duration).toLong() else positionMs
     val shownRemainingMs = if (duration > 0L) (duration - shownPosMs).coerceAtLeast(0L) else -1L
     val currentOnSeekTo by rememberUpdatedState(onSeekTo)
+    val currentOnScrubbingChanged by rememberUpdatedState(onScrubbingChanged)
 
     val activeChapter = chapters.getOrNull(activeChapterIndex)
 
@@ -187,7 +189,7 @@ fun SeekBar(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = if (abLoop.pointAMs != null || abLoop.pointBMs != null) spacing.md else 0.dp)
-                        .defaultMinSize(minHeight = 36.dp)
+                        .defaultMinSize(minHeight = spacing.touchMin)
                         .pointerInput(seekEnabled, duration) {
                             if (!seekEnabled) return@pointerInput
                             detectTapGestures { offset ->
@@ -201,6 +203,7 @@ fun SeekBar(
                             detectHorizontalDragGestures(
                                 onDragStart = { offset ->
                                     isScrubbing = true
+                                    currentOnScrubbingChanged(true)
                                     val widthPx = size.width.toFloat().coerceAtLeast(1f)
                                     scrubFraction = (offset.x / widthPx).coerceIn(0f, 1f)
                                 },
@@ -209,9 +212,11 @@ fun SeekBar(
                                         currentOnSeekTo((scrubFraction * duration).toLong())
                                     }
                                     isScrubbing = false
+                                    currentOnScrubbingChanged(false)
                                 },
                                 onDragCancel = {
                                     isScrubbing = false
+                                    currentOnScrubbingChanged(false)
                                 },
                                 onHorizontalDrag = { change, _ ->
                                     change.consume()
@@ -249,7 +254,7 @@ fun SeekBar(
                                 val frac = (chapter.startMs.toFloat() / duration.toFloat()).coerceIn(0.02f, 0.98f)
                                 Box(
                                     modifier = Modifier
-                                        .offset(x = halfThumb + usableTrackWidth * frac)
+                                        .offset(x = halfThumb + usableTrackWidth * frac - 1.dp)
                                         .width(2.dp)
                                         .height(6.dp)
                                         .clip(CircleShape)

@@ -425,10 +425,7 @@ class FoldersViewModel @Inject constructor(
             playbackController.openQueue(listOf(newItem), 0)
             emitEffect(FoldersEffect.OpenPlayer)
         } else {
-            // Append via PlayQueue helper or notify user if playback is not loaded
-            val combined = currentQueue.items + newItem
-            val currentIdx = currentQueue.currentIndex.coerceAtLeast(0)
-            playbackController.openQueue(combined, currentIdx)
+            playbackController.addToQueue(listOf(newItem))
             emitEffect(FoldersEffect.ShowMessage(R.string.videos_added_to_queue))
         }
     }

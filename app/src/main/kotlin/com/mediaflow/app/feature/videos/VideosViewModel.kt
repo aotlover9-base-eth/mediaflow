@@ -384,9 +384,7 @@ class VideosViewModel @Inject constructor(
             playbackController.openQueue(newItems, 0)
             emitEffect(VideosEffect.OpenPlayer)
         } else {
-            val combined = currentQueue.items + newItems
-            val idx = currentQueue.currentIndex.coerceAtLeast(0)
-            playbackController.openQueue(combined, idx)
+            playbackController.addToQueue(newItems)
             emitMessage(R.string.videos_added_to_queue)
         }
         clearSelection()

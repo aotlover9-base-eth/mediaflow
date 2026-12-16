@@ -66,12 +66,13 @@ fun SleepTimerDialog(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = stringResource(R.string.sleep_timer_title),
                         style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.weight(1f),
                     )
                     if (state.isActive) {
                         val badgeText = if (state.endOfVideo) {

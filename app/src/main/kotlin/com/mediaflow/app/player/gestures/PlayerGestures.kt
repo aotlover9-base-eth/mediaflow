@@ -262,7 +262,7 @@ fun Modifier.playerGestures(
                             if (cfg.doubleTapEnabled && zone != ScreenZone.CENTER) {
                                 singleTapJob?.cancel()
                                 singleTapJob = scope.launch {
-                                    delay(300L)
+                                    delay(180L)
                                     currentCallbacks.onSingleTap()
                                 }
                             } else {

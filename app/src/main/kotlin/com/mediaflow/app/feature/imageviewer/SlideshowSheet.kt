@@ -2,9 +2,12 @@ package com.mediaflow.app.feature.imageviewer
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
@@ -26,7 +29,7 @@ import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 /**
  * S08 Slideshow settings modal sheet matching Stitch 08-image-viewer.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SlideshowSheet(
     config: SlideshowConfig,
@@ -46,6 +49,7 @@ fun SlideshowSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(horizontal = spacing.lg, vertical = spacing.sm)
                 .padding(bottom = spacing.lg),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
@@ -62,7 +66,10 @@ fun SlideshowSheet(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                ) {
                     intervals.forEach { seconds ->
                         val selected = config.intervalSeconds == seconds
                         FilterChip(
@@ -88,7 +95,10 @@ fun SlideshowSheet(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                ) {
                     SlideshowTransition.entries.forEach { transition ->
                         val selected = config.transition == transition
                         FilterChip(

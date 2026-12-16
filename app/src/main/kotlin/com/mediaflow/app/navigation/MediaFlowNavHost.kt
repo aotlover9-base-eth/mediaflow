@@ -3,10 +3,12 @@ package com.mediaflow.app.navigation
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -40,6 +42,7 @@ import com.mediaflow.app.data.network.LinkRepository
 import com.mediaflow.app.data.network.LinkValidationResult
 import com.mediaflow.app.data.network.LinkValidator
 import com.mediaflow.app.data.prefs.AppSettings
+import com.mediaflow.app.data.prefs.PlayerStyle
 import com.mediaflow.app.feature.about.AboutScreen
 import com.mediaflow.app.feature.about.LicensesScreen
 import com.mediaflow.app.feature.folders.FoldersRoute
@@ -82,6 +85,7 @@ fun MediaFlowNavHost(
     modifier: Modifier = Modifier,
     externalCommands: Flow<ExternalNavCommand> = emptyFlow(),
     onCurrentRouteChanged: (String?) -> Unit = {},
+    loadThumbnail: (suspend (String, String) -> Bitmap?)? = null,
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
@@ -99,6 +103,7 @@ fun MediaFlowNavHost(
                         onFinished = {},
                         modifier = Modifier
                             .fillMaxSize()
+                            .displayCutoutPadding()
                             .statusBarsPadding()
                             .navigationBarsPadding(),
                     )
@@ -116,6 +121,7 @@ fun MediaFlowNavHost(
                         versionName = BuildConfig.VERSION_NAME,
                         modifier = Modifier
                             .fillMaxSize()
+                            .displayCutoutPadding()
                             .statusBarsPadding()
                             .navigationBarsPadding(),
                     )
@@ -129,6 +135,7 @@ fun MediaFlowNavHost(
                     linkRepository = linkRepository,
                     externalCommands = externalCommands,
                     onCurrentRouteChanged = onCurrentRouteChanged,
+                    loadThumbnail = loadThumbnail,
                 )
             }
         }
@@ -145,6 +152,7 @@ fun MediaFlowNavHost(
                     onUnlocked = onUnlocked,
                     modifier = Modifier
                         .fillMaxSize()
+                        .displayCutoutPadding()
                         .statusBarsPadding()
                         .navigationBarsPadding(),
                 )
@@ -160,6 +168,7 @@ private fun MainShellNavHost(
     linkRepository: LinkRepository,
     externalCommands: Flow<ExternalNavCommand>,
     onCurrentRouteChanged: (String?) -> Unit,
+    loadThumbnail: (suspend (String, String) -> Bitmap?)? = null,
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -177,6 +186,7 @@ private fun MainShellNavHost(
 
     var pendingVideosFilter by remember { mutableStateOf<VideoFilter?>(null) }
     var pendingVideosFocusSearch by remember { mutableStateOf(false) }
+    var isVideosSelectionMode by remember { mutableStateOf(false) }
 
     var saveToNetworkForm by remember { mutableStateOf<LinkFormState?>(null) }
 
@@ -213,6 +223,12 @@ private fun MainShellNavHost(
     val openPlayer: () -> Unit = {
         navController.navigate(Routes.PLAYER) {
             launchSingleTop = true
+        }
+    }
+
+    val openLibraryPlayer: () -> Unit = {
+        if (settings.playerStyle != PlayerStyle.MINI_PLAYER) {
+            openPlayer()
         }
     }
 
@@ -256,12 +272,15 @@ private fun MainShellNavHost(
             }
         },
         bottomBar = {
-            if (isTopLevelTab) {
+            val showBottomChrome = isTopLevelTab &&
+                !(currentRoute == TopLevelRoute.Videos.route && isVideosSelectionMode)
+            if (showBottomChrome) {
                 Column {
                     MiniPlayerBar(
                         state = playbackState,
                         onExpand = openPlayer,
                         onTogglePlayPause = { playbackController.togglePlayPause() },
+                        loadThumbnail = loadThumbnail,
                     )
                     MediaFlowBottomBar(
                         currentRoute = currentRoute,
@@ -280,10 +299,12 @@ private fun MainShellNavHost(
             isImmersive -> Modifier.fillMaxSize()
             isTopLevelTab -> Modifier
                 .fillMaxSize()
+                .displayCutoutPadding()
                 .statusBarsPadding()
                 .padding(bottom = innerPadding.calculateBottomPadding())
             else -> Modifier
                 .fillMaxSize()
+                .displayCutoutPadding()
                 .statusBarsPadding()
                 .navigationBarsPadding()
         }
@@ -295,8 +316,8 @@ private fun MainShellNavHost(
         ) {
             composable(TopLevelRoute.Home.route) {
                 HomeRoute(
-                    onNavigateToVideosSearch = { navigateToVideos(null, true) },
-                    onOpenPlayer = openPlayer,
+                    onNavigateToVideosSearch = { navigateToVideos(VideoFilter.ALL, true) },
+                    onOpenPlayer = openLibraryPlayer,
                     onShowMessage = showMessage,
                     onNavigateToVideosFilter = { filter -> navigateToVideos(filter, false) },
                     onNavigateToFolders = { navigateToTab(TopLevelRoute.Folders) },
@@ -314,10 +335,13 @@ private fun MainShellNavHost(
 
             composable(TopLevelRoute.Videos.route) {
                 DisposableEffect(Unit) {
-                    onDispose { pendingVideosFocusSearch = false }
+                    onDispose {
+                        pendingVideosFocusSearch = false
+                        isVideosSelectionMode = false
+                    }
                 }
                 VideosRoute(
-                    onOpenPlayer = openPlayer,
+                    onOpenPlayer = openLibraryPlayer,
                     onShowMessage = showMessage,
                     onOpenSettings = {
                         navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
@@ -325,6 +349,9 @@ private fun MainShellNavHost(
                     onNavigateToFolders = { navigateToTab(TopLevelRoute.Folders) },
                     initialFilter = pendingVideosFilter,
                     focusSearch = pendingVideosFocusSearch,
+                    onConsumeInitialFilter = { pendingVideosFilter = null },
+                    onConsumeFocusSearch = { pendingVideosFocusSearch = false },
+                    onSelectionModeChanged = { isVideosSelectionMode = it },
                 )
             }
 
@@ -339,7 +366,7 @@ private fun MainShellNavHost(
             composable(TopLevelRoute.Folders.route) {
                 FoldersRoute(
                     onShowMessage = showMessage,
-                    onOpenPlayer = openPlayer,
+                    onOpenPlayer = openLibraryPlayer,
                     onOpenImageViewer = { imageId, orderedUris ->
                         openImageViewer(imageId, orderedUris, false)
                     },
@@ -349,7 +376,7 @@ private fun MainShellNavHost(
             composable(TopLevelRoute.Network.route) {
                 NetworkRoute(
                     onShowMessage = showMessage,
-                    onOpenPlayer = openPlayer,
+                    onOpenPlayer = openLibraryPlayer,
                 )
             }
 
@@ -399,7 +426,7 @@ private fun MainShellNavHost(
             composable(Routes.PLAYLISTS) {
                 PlaylistsRoute(
                     onBack = { navController.popBackStack() },
-                    onOpenPlayer = openPlayer,
+                    onOpenPlayer = openLibraryPlayer,
                     onOpenPlaylistDetail = { playlistId ->
                         navController.navigate(Routes.playlistDetail(playlistId)) {
                             launchSingleTop = true
@@ -417,7 +444,7 @@ private fun MainShellNavHost(
                 PlaylistDetailRoute(
                     playlistId = playlistId,
                     onBack = { navController.popBackStack() },
-                    onOpenPlayer = openPlayer,
+                    onOpenPlayer = openLibraryPlayer,
                     onShowMessage = showMessage,
                 )
             }
@@ -425,7 +452,7 @@ private fun MainShellNavHost(
             composable(Routes.HISTORY) {
                 HistoryRoute(
                     onBack = { navController.popBackStack() },
-                    onOpenPlayer = openPlayer,
+                    onOpenPlayer = openLibraryPlayer,
                     onBrowseVideos = { navigateToVideos(null, false) },
                 )
             }

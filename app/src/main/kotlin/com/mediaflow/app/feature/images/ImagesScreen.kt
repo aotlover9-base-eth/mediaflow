@@ -23,15 +23,19 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Search
@@ -65,7 +69,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -223,10 +230,12 @@ fun ImagesScreen(
                         ImageSortOption.entries.forEach { option ->
                             DropdownMenuItem(
                                 text = { Text(text = stringResource(option.labelRes())) },
-                                leadingIcon = if (state.sortOption == option) {
-                                    { Icon(imageVector = Icons.Rounded.Check, contentDescription = null) }
-                                } else {
-                                    null
+                                leadingIcon = {
+                                    if (state.sortOption == option) {
+                                        Icon(imageVector = Icons.Rounded.Check, contentDescription = null)
+                                    } else {
+                                        Spacer(modifier = Modifier.size(24.dp))
+                                    }
                                 },
                                 onClick = { onEvent(ImagesEvent.SortSelected(option)) },
                             )
@@ -234,19 +243,23 @@ fun ImagesScreen(
                         HorizontalDivider()
                         DropdownMenuItem(
                             text = { Text(text = stringResource(R.string.images_group_by_folder)) },
-                            leadingIcon = if (state.grouping == ImageGrouping.FOLDER) {
-                                { Icon(imageVector = Icons.Rounded.Check, contentDescription = null) }
-                            } else {
-                                null
+                            leadingIcon = {
+                                if (state.grouping == ImageGrouping.FOLDER) {
+                                    Icon(imageVector = Icons.Rounded.Check, contentDescription = null)
+                                } else {
+                                    Spacer(modifier = Modifier.size(24.dp))
+                                }
                             },
                             onClick = { onEvent(ImagesEvent.GroupingSelected(ImageGrouping.FOLDER)) },
                         )
                         DropdownMenuItem(
                             text = { Text(text = stringResource(R.string.images_group_by_month)) },
-                            leadingIcon = if (state.grouping == ImageGrouping.MONTH) {
-                                { Icon(imageVector = Icons.Rounded.Check, contentDescription = null) }
-                            } else {
-                                null
+                            leadingIcon = {
+                                if (state.grouping == ImageGrouping.MONTH) {
+                                    Icon(imageVector = Icons.Rounded.Check, contentDescription = null)
+                                } else {
+                                    Spacer(modifier = Modifier.size(24.dp))
+                                }
                             },
                             onClick = { onEvent(ImagesEvent.GroupingSelected(ImageGrouping.MONTH)) },
                         )
@@ -255,6 +268,7 @@ fun ImagesScreen(
             }
         }
 
+        val focusManager = LocalFocusManager.current
         OutlinedTextField(
             value = state.searchQuery,
             onValueChange = { onEvent(ImagesEvent.SearchChanged(it)) },
@@ -270,7 +284,27 @@ fun ImagesScreen(
                     contentDescription = null,
                 )
             },
+            trailingIcon = if (state.searchQuery.isNotEmpty()) {
+                {
+                    IconButton(
+                        onClick = { onEvent(ImagesEvent.ClearSearchClicked) },
+                        modifier = Modifier.defaultMinSize(
+                            minWidth = spacing.touchMin,
+                            minHeight = spacing.touchMin,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.cd_clear_search),
+                        )
+                    }
+                }
+            } else {
+                null
+            },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
             shape = CircleShape,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -337,7 +371,7 @@ fun ImagesScreen(
 
             else -> {
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
+                    columns = GridCells.Adaptive(minSize = 112.dp),
                     contentPadding = PaddingValues(
                         start = spacing.screenMargin,
                         end = spacing.screenMargin,
@@ -350,24 +384,28 @@ fun ImagesScreen(
                     state.groups.forEach { group ->
                         item(
                             key = "grp_${group.title}",
-                            span = { GridItemSpan(3) },
+                            span = { GridItemSpan(maxLineSpan) },
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(top = spacing.sm, bottom = spacing.xs),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
                                     text = group.title,
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
                                 )
                                 Text(
                                     text = stringResource(R.string.images_photo_count, group.items.size),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
                                 )
                             }
                         }

@@ -21,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.mediaflow.app.R
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 import com.mediaflow.app.core.design.theme.MediaFlowMonoStyle
@@ -234,7 +236,8 @@ internal fun DelayStepperRow(
                 shape = CircleShape,
                 modifier = Modifier
                     .weight(1f)
-                    .defaultMinSize(minHeight = spacing.touchMin),
+                    .defaultMinSize(minHeight = spacing.touchMin)
+                    .semantics { contentDescription = decreaseContentDescription },
             ) {
                 Text(text = stringResource(R.string.audio_delay_minus))
             }
@@ -251,7 +254,8 @@ internal fun DelayStepperRow(
                 shape = CircleShape,
                 modifier = Modifier
                     .weight(1f)
-                    .defaultMinSize(minHeight = spacing.touchMin),
+                    .defaultMinSize(minHeight = spacing.touchMin)
+                    .semantics { contentDescription = increaseContentDescription },
             ) {
                 Text(text = stringResource(R.string.audio_delay_plus))
             }

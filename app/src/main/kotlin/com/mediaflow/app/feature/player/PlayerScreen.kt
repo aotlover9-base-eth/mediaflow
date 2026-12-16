@@ -20,6 +20,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -332,18 +333,15 @@ fun PlayerRoute(
         onRequestPip = viewModel::requestPip,
         onOpenCast = {
             viewModel.openCastSheet()
-            onOpenCast()
         },
         onCloseCastSheet = viewModel::closeCastSheet,
         onOpenFileInfo = {
             viewModel.openVideoInfoSheet()
-            uiState.playback.currentItem?.mediaId?.let(onOpenFileInfo)
         },
         onCloseVideoInfoSheet = viewModel::closeVideoInfoSheet,
         onColorMatrixOverrideChanged = viewModel::setColorMatrixOverride,
         onOpenBookmarks = {
             viewModel.openBookmarksSheet()
-            uiState.playback.currentItem?.mediaId?.let(onOpenBookmarks)
         },
         onCloseBookmarksSheet = viewModel::closeBookmarksSheet,
         onAddBookmark = { viewModel.addBookmarkAtCurrentPosition() },
@@ -713,6 +711,7 @@ fun PlayerScreen(
                             activeChapterIndex = uiState.activeChapterIndex,
                             abLoop = uiState.abLoop,
                             onSeekTo = onSeekTo,
+                            onScrubbingChanged = viewModel::onScrubbingChanged,
                         )
 
                         PlayerActionRow(
@@ -728,6 +727,7 @@ fun PlayerScreen(
                             onOpenChapters = onOpenChaptersSheet,
                             onScreenshot = onScreenshot,
                             onOpenSleepTimer = onOpenSleepTimer,
+                            onShowDisabledReason = onShowDisabledReason,
                         )
                     }
                 }
@@ -743,7 +743,16 @@ fun PlayerScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(spacing.md),
+                    .padding(
+                        start = spacing.md,
+                        end = spacing.md,
+                        top = spacing.md,
+                        bottom = if (uiState.controlsVisible && !uiState.isLocked) {
+                            if (isLandscape) 128.dp else 148.dp
+                        } else {
+                            spacing.md
+                        },
+                    ),
             )
         }
 
@@ -759,11 +768,14 @@ fun PlayerScreen(
                 onResetAllPicture = viewModel::resetAllPictureFilters,
                 onSavePictureAsDefault = viewModel::savePictureSettingsAsDefault,
                 onSelectToneMapping = viewModel::setToneMapping,
+                onSetHdrOutput = viewModel::setHdrOutput,
+                onSetColorRange = viewModel::setColorRange,
                 onSelectUpscaling = viewModel::setUpscalingMode,
                 onSetSharpenStrength = viewModel::setSharpenStrength,
                 onSetMotionSmoothing = viewModel::setMotionSmoothing,
                 onSelectAspectMode = viewModel::selectAspectMode,
                 onSetCustomAspect = viewModel::setCustomAspectRatio,
+                onSelectCropMode = viewModel::setCropMode,
                 onToggleCrop = viewModel::toggleCrop,
                 onSetZoom = viewModel::setZoom,
                 onRotate = viewModel::rotateVideo,
@@ -796,6 +808,7 @@ fun PlayerScreen(
                 },
                 onSetDoubleTapSeconds = viewModel::setDoubleTapSeconds,
                 onSwitchEngine = viewModel::switchEngine,
+                onShowDisabledReason = viewModel::showDisabledReason,
             )
         }
 
@@ -943,23 +956,23 @@ private fun CenterTransportRow(
                     onClick = onSkipBack,
                 )
             }
-            IconButton(
+            Surface(
                 onClick = onTogglePlayPause,
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-                modifier = Modifier
-                    .size(playSize)
-                    .clip(CircleShape),
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.62f),
+                contentColor = Color.White,
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)),
+                modifier = Modifier.size(playSize),
             ) {
-                Icon(
-                    imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = stringResource(
-                        if (isPlaying) R.string.player_pause else R.string.player_play,
-                    ),
-                    modifier = Modifier.size(spacing.xl),
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = stringResource(
+                            if (isPlaying) R.string.player_pause else R.string.player_play,
+                        ),
+                        modifier = Modifier.size(spacing.xl),
+                    )
+                }
             }
             if (!isLiveStream) {
                 RoundControlButton(
@@ -982,7 +995,7 @@ private fun CenterTransportRow(
         }
 
         val showFrameStep = !isPlaying && !isLiveStream
-        val showChapterStep = hasChapters && !isPlaying && !isLiveStream
+        val showChapterStep = hasChapters && !isPlaying && !isLiveStream && !isLandscape
         if (showFrameStep || showChapterStep) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterHorizontally),
@@ -1074,8 +1087,8 @@ private fun RoundControlButton(
     IconButton(
         onClick = { if (enabled) onClick() else onDisabledClick?.invoke() },
         colors = IconButtonDefaults.iconButtonColors(
-            containerColor = Color.Black.copy(alpha = if (enabled) 0.46f else 0.22f),
-            contentColor = Color.White.copy(alpha = if (enabled) 1f else 0.45f),
+            containerColor = Color.Black.copy(alpha = if (enabled) 0.46f else 0.32f),
+            contentColor = Color.White.copy(alpha = if (enabled) 1f else 0.55f),
         ),
         modifier = Modifier
             .defaultMinSize(minWidth = spacing.touchMin, minHeight = spacing.touchMin)

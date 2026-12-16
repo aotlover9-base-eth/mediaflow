@@ -39,10 +39,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -151,7 +153,11 @@ fun OnboardingScreen(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = if (state.currentPage == OnboardingViewModel.LAST_PAGE) {
+                Arrangement.Top
+            } else {
+                Arrangement.Center
+            },
         ) {
             when (state.currentPage) {
                 0 -> OnboardingWelcomePage()
@@ -427,7 +433,12 @@ private fun OnboardingLookPage(
                     onClick = { onSelectTheme(mode) },
                     shape = SegmentedButtonDefaults.itemShape(idx, themes.size),
                 ) {
-                    Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -448,7 +459,12 @@ private fun OnboardingLookPage(
                     onClick = { onSelectColorSource(src) },
                     shape = SegmentedButtonDefaults.itemShape(idx, sources.size),
                 ) {
-                    Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -457,6 +473,7 @@ private fun OnboardingLookPage(
             text = stringResource(R.string.onboarding_palette),
             style = MaterialTheme.typography.titleSmall,
         )
+        val paletteEnabled = state.colorSource != ColorSource.WALLPAPER
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(spacing.sm),
@@ -470,10 +487,22 @@ private fun OnboardingLookPage(
                 val selected = state.brandPalette == palette
                 Surface(
                     onClick = { onSelectPalette(palette) },
+                    enabled = paletteEnabled,
                     shape = MaterialTheme.shapes.large,
-                    color = colors.second,
-                    border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-                    modifier = Modifier.weight(1f),
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerLow
+                    },
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    border = if (selected) {
+                        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                    } else {
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .alpha(if (paletteEnabled) 1f else 0.45f),
                 ) {
                     Column(
                         modifier = Modifier.padding(spacing.md),
@@ -482,17 +511,34 @@ private fun OnboardingLookPage(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(24.dp)
+                                .size(28.dp)
                                 .clip(CircleShape)
-                                .background(colors.first),
-                        )
+                                .background(colors.second),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.first),
+                            )
+                        }
                         Text(
                             text = stringResource(labelRes),
                             style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
             }
+        }
+        if (!paletteEnabled) {
+            Text(
+                text = stringResource(R.string.pref_palette_disabled_reason),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         Text(

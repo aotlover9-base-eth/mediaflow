@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.drawable.AnimatedImageDrawable
 import android.view.WindowManager
 import android.widget.ImageView
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,8 +16,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,10 +69,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -213,6 +220,7 @@ fun ImageViewerScreen(
 
     var currentZoom by remember { mutableFloatStateOf(1f) }
     var currentPan by remember { mutableStateOf(Offset.Zero) }
+    var containerSize by remember { mutableStateOf(IntSize.Zero) }
 
     LaunchedEffect(state.currentIndex) {
         currentZoom = 1f
@@ -256,13 +264,16 @@ fun ImageViewerScreen(
         HorizontalPager(
             state = pagerState,
             userScrollEnabled = currentZoom <= 1.02f && !state.isSlideshowRunning,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .onSizeChanged { containerSize = it },
         ) { pageIndex ->
             val isCurrent = pageIndex == state.currentIndex
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(isCurrent) {
+                        if (!isCurrent) return@pointerInput
                         detectTapGestures(
                             onDoubleTap = {
                                 if (currentZoom > 1.05f) {
@@ -270,31 +281,50 @@ fun ImageViewerScreen(
                                     currentPan = Offset.Zero
                                 } else {
                                     currentZoom = 2.5f
+                                    currentPan = Offset.Zero
                                 }
                             },
                             onTap = { onToggleBars() },
                         )
                     }
-                    .pointerInput(isCurrent, currentZoom) {
-                        if (currentZoom > 1.02f) {
-                            detectTransformGestures { _, pan, zoom, _ ->
-                                val nextZoom = (currentZoom * zoom).coerceIn(1f, 8f)
-                                currentZoom = nextZoom
-                                currentPan = if (nextZoom <= 1.02f) Offset.Zero else currentPan + pan
-                            }
-                        } else {
-                            // Detect pinch even when starting from 1x without swallowing horizontal pager swipes.
-                            detectTransformGestures { _, _, zoom, _ ->
-                                if (zoom > 1.02f) {
-                                    currentZoom = (currentZoom * zoom).coerceIn(1f, 8f)
+                    .pointerInput(isCurrent) {
+                        if (!isCurrent) return@pointerInput
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            do {
+                                val event = awaitPointerEvent()
+                                val pressedCount = event.changes.count { it.pressed }
+                                val zoomChange = event.calculateZoom()
+                                val panChange = event.calculatePan()
+                                val shouldHandle = pressedCount >= 2 || currentZoom > 1.02f
+                                if (shouldHandle) {
+                                    val nextZoom = (currentZoom * zoomChange).coerceIn(1f, 8f)
+                                    currentZoom = nextZoom
+                                    currentPan = if (nextZoom <= 1.02f) {
+                                        Offset.Zero
+                                    } else {
+                                        val maxX = (containerSize.width * (nextZoom - 1f)) / 2f
+                                        val maxY = (containerSize.height * (nextZoom - 1f)) / 2f
+                                        Offset(
+                                            x = (currentPan.x + panChange.x).coerceIn(-maxX, maxX),
+                                            y = (currentPan.y + panChange.y).coerceIn(-maxY, maxY),
+                                        )
+                                    }
+                                    if (pressedCount >= 2 || panChange != Offset.Zero || zoomChange != 1f) {
+                                        event.changes.forEach { change ->
+                                            if (change.positionChanged()) change.consume()
+                                        }
+                                    }
                                 }
-                            }
+                            } while (event.changes.any { it.pressed })
                         }
                     },
                 contentAlignment = Alignment.Center,
             ) {
                 when {
-                    !isCurrent -> Unit
+                    !isCurrent -> CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                    )
                     state.isDecoding -> CircularProgressIndicator()
                     state.decodeErrorRes != null -> {
                         ErrorPanel(
@@ -469,6 +499,10 @@ fun ImageViewerScreen(
             }
         }
 
+        BackHandler(enabled = state.showDetailsCard && !state.isSlideshowRunning) {
+            onToggleDetails()
+        }
+
         // Image details card (no location or camera EXIF at standard level).
         val currentEntry = state.currentImage
         if (state.showDetailsCard && currentEntry != null && !state.isSlideshowRunning) {
@@ -480,7 +514,7 @@ fun ImageViewerScreen(
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .padding(horizontal = spacing.screenMargin)
-                    .padding(bottom = spacing.xxl + spacing.md)
+                    .padding(bottom = spacing.xxl + spacing.xl)
                     .fillMaxWidth(),
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -551,7 +585,11 @@ fun ImageViewerScreen(
                     ) {
                         Icon(imageVector = Icons.AutoMirrored.Rounded.RotateRight, contentDescription = null)
                         Spacer(modifier = Modifier.width(spacing.xs))
-                        Text(text = stringResource(R.string.viewer_rotate))
+                        Text(
+                            text = stringResource(R.string.viewer_rotate),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                     TextButton(
                         onClick = onOpenSlideshowSheet,
@@ -560,7 +598,11 @@ fun ImageViewerScreen(
                     ) {
                         Icon(imageVector = Icons.Rounded.Slideshow, contentDescription = null)
                         Spacer(modifier = Modifier.width(spacing.xs))
-                        Text(text = stringResource(R.string.action_slideshow))
+                        Text(
+                            text = stringResource(R.string.action_slideshow),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                     TextButton(
                         onClick = onShare,
@@ -569,7 +611,11 @@ fun ImageViewerScreen(
                     ) {
                         Icon(imageVector = Icons.Rounded.Share, contentDescription = null)
                         Spacer(modifier = Modifier.width(spacing.xs))
-                        Text(text = stringResource(R.string.videos_action_share))
+                        Text(
+                            text = stringResource(R.string.videos_action_share),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }

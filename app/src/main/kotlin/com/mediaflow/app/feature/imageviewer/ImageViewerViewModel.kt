@@ -254,7 +254,7 @@ class ImageViewerViewModel @Inject constructor(
             return
         }
         if (_uiState.value.rotationDegrees % 360 == 0) {
-            emitMessage(R.string.viewer_save_rotation_saved)
+            emitMessage(R.string.viewer_not_rotated)
             return
         }
         _uiState.update { it.copy(showSaveRotationDialog = true) }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,10 +21,15 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.Check
@@ -50,6 +56,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
@@ -139,13 +146,19 @@ fun LockScreen(
         color = MaterialTheme.colorScheme.surface,
         modifier = modifier.fillMaxSize(),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(spacing.screenMargin),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val keyHeight = if (maxHeight < 600.dp) spacing.touchMin else 64.dp
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = maxHeight)
+                    .imePadding()
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(spacing.screenMargin),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(spacing.md, Alignment.SpaceBetween),
+            ) {
             // Expressive color band header
             Surface(
                 shape = MaterialTheme.shapes.large,
@@ -292,6 +305,7 @@ fun LockScreen(
                                 KeypadDigitButton(
                                     digit = digit,
                                     enabled = !state.isLockedOut,
+                                    keyHeight = keyHeight,
                                     onClick = { onEvent(LockEvent.DigitPressed(digit)) },
                                     modifier = Modifier.weight(1f),
                                 )
@@ -311,7 +325,7 @@ fun LockScreen(
                                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(64.dp)
+                                    .height(keyHeight)
                                     .defaultMinSize(minHeight = spacing.touchMin),
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -322,18 +336,20 @@ fun LockScreen(
                                 }
                             }
                         } else {
-                            Spacer(modifier = Modifier.weight(1f).height(64.dp))
+                            Spacer(modifier = Modifier.weight(1f).height(keyHeight))
                         }
 
                         KeypadDigitButton(
                             digit = 0,
                             enabled = !state.isLockedOut,
+                            keyHeight = keyHeight,
                             onClick = { onEvent(LockEvent.DigitPressed(0)) },
                             modifier = Modifier.weight(1f),
                         )
 
                         KeypadBackspaceButton(
                             enabled = !state.isLockedOut && state.enteredPin.isNotEmpty(),
+                            keyHeight = keyHeight,
                             onClick = { onEvent(LockEvent.BackspacePressed) },
                             onLongClick = { onEvent(LockEvent.ClearAllPressed) },
                             modifier = Modifier.weight(1f),
@@ -374,6 +390,7 @@ fun LockScreen(
                 }
             }
         }
+        }
     }
 
     if (state.showForgotPinDialog) {
@@ -399,6 +416,7 @@ fun LockScreen(
 private fun KeypadDigitButton(
     digit: Int,
     enabled: Boolean,
+    keyHeight: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -410,7 +428,7 @@ private fun KeypadDigitButton(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = modifier
-            .height(64.dp)
+            .height(keyHeight)
             .defaultMinSize(minHeight = spacing.touchMin)
             .alpha(if (enabled) 1f else 0.45f),
     ) {
@@ -427,6 +445,7 @@ private fun KeypadDigitButton(
 @Composable
 private fun KeypadBackspaceButton(
     enabled: Boolean,
+    keyHeight: Dp,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -437,7 +456,7 @@ private fun KeypadBackspaceButton(
         color = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
-            .height(64.dp)
+            .height(keyHeight)
             .defaultMinSize(minHeight = spacing.touchMin)
             .clip(CircleShape)
             .alpha(if (enabled) 1f else 0.45f)

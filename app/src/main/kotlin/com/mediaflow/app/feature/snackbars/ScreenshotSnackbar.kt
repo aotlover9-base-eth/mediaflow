@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -67,73 +68,93 @@ fun ScreenshotSnackbar(
                     contentColor = MaterialTheme.colorScheme.inverseOnSurface,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(spacing.md),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalArrangement = Arrangement.spacedBy(spacing.sm),
                     ) {
                         Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = spacing.sm),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                         ) {
-                            Box(
+                            Row(
                                 modifier = Modifier
-                                    .size(spacing.xxl)
-                                    .clip(MaterialTheme.shapes.small)
-                                    .background(
-                                        Brush.linearGradient(
-                                            colors = listOf(
-                                                MaterialTheme.colorScheme.primaryContainer,
-                                                MaterialTheme.colorScheme.tertiaryContainer,
+                                    .weight(1f)
+                                    .padding(end = spacing.sm),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(spacing.xxl)
+                                        .clip(MaterialTheme.shapes.small)
+                                        .background(
+                                            Brush.linearGradient(
+                                                colors = listOf(
+                                                    MaterialTheme.colorScheme.primaryContainer,
+                                                    MaterialTheme.colorScheme.tertiaryContainer,
+                                                ),
                                             ),
                                         ),
-                                    ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.PhotoCamera,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.screenshot_saved),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                if (state.savedAsSdr) {
-                                    Text(
-                                        text = stringResource(R.string.screenshot_saved_as_sdr),
-                                        style = MaterialTheme.typography.bodySmall,
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.PhotoCamera,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     )
                                 }
+                                Column {
+                                    Text(
+                                        text = stringResource(R.string.screenshot_saved),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (state.savedAsSdr) {
+                                        Text(
+                                            text = stringResource(R.string.screenshot_saved_as_sdr),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+
+                            IconButton(
+                                onClick = onDismiss,
+                                modifier = Modifier.defaultMinSize(minWidth = spacing.touchMin, minHeight = spacing.touchMin),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.action_close),
+                                )
                             }
                         }
 
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.End),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Button(
                                 onClick = { onOpen(state.uri) },
                                 shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.xs),
                                 modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
                             ) {
-                                Text(text = stringResource(R.string.screenshot_open))
+                                Text(text = stringResource(R.string.screenshot_open), maxLines = 1, softWrap = false)
                             }
                             FilledTonalButton(
                                 onClick = { onShare(state.uri) },
                                 shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.xs),
                                 modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
                             ) {
-                                Text(text = stringResource(R.string.screenshot_share))
+                                Text(text = stringResource(R.string.screenshot_share), maxLines = 1, softWrap = false)
                             }
                         }
                     }

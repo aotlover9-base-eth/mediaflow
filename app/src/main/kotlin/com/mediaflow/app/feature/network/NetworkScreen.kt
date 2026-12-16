@@ -1,5 +1,9 @@
 package com.mediaflow.app.feature.network
 
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkRequest
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -7,6 +11,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,6 +47,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +61,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mediaflow.app.R
 import com.mediaflow.app.core.design.components.EmptyState
@@ -82,6 +89,34 @@ fun NetworkRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onEvent(NetworkEvent.RefreshConnectivity)
+        onPauseOrDispose { }
+    }
+
+    DisposableEffect(context, viewModel) {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                viewModel.onEvent(NetworkEvent.RefreshConnectivity)
+            }
+
+            override fun onLost(network: Network) {
+                viewModel.onEvent(NetworkEvent.RefreshConnectivity)
+            }
+        }
+        val registered = if (cm != null) {
+            runCatching { cm.registerNetworkCallback(NetworkRequest.Builder().build(), callback) }.isSuccess
+        } else {
+            false
+        }
+        onDispose {
+            if (registered) {
+                runCatching { cm?.unregisterNetworkCallback(callback) }
+            }
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
@@ -137,14 +172,15 @@ fun NetworkScreen(
                 text = stringResource(R.string.nav_network),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            if (state.activeTab == NetworkTab.SHARES) {
                 Button(
                     onClick = { onEvent(NetworkEvent.AddShareClicked) },
                     shape = CircleShape,
+                    contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.xs),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -153,12 +189,15 @@ fun NetworkScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.action_add_share),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
                     )
                 }
+            } else {
                 FilledTonalButton(
                     onClick = { onEvent(NetworkEvent.AddLinkClicked) },
                     shape = CircleShape,
+                    contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.xs),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -167,7 +206,8 @@ fun NetworkScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.action_add_link),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
                     )
                 }
             }
@@ -216,6 +256,9 @@ fun NetworkScreen(
                             body = stringResource(R.string.network_shares_empty_body),
                             primaryLabel = stringResource(R.string.action_add_share),
                             onPrimaryClick = { onEvent(NetworkEvent.AddShareClicked) },
+                            secondaryLabel = stringResource(R.string.action_add_link),
+                            onSecondaryClick = { onEvent(NetworkEvent.AddLinkClicked) },
+                            modifier = Modifier.weight(1f),
                         )
                     } else {
                         LazyColumn(
@@ -244,6 +287,9 @@ fun NetworkScreen(
                             body = stringResource(R.string.network_links_empty_body),
                             primaryLabel = stringResource(R.string.action_add_link),
                             onPrimaryClick = { onEvent(NetworkEvent.AddLinkClicked) },
+                            secondaryLabel = stringResource(R.string.action_add_share),
+                            onSecondaryClick = { onEvent(NetworkEvent.AddShareClicked) },
+                            modifier = Modifier.weight(1f),
                         )
                     } else {
                         LazyColumn(
