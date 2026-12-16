@@ -63,10 +63,10 @@ fun MiniPlayerBar(
     val thumb by produceState<Bitmap?>(
         initialValue = null,
         key1 = item.mediaId,
-        key2 = item.uriString,
+        key2 = item.uri.toString(),
         key3 = loadThumbnail,
     ) {
-        value = loadThumbnail?.invoke(item.mediaId, item.uriString)
+        value = loadThumbnail?.invoke(item.mediaId, item.uri.toString())
     }
 
     Surface(

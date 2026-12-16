@@ -1,4 +1,4 @@
-# MediaFlow 0.1.4
+# MediaFlow 0.1.5
 
 - Calmed AMOLED dark palette containers, Home Continue Watching card, Settings Quick Look card, and empty-state icons.
 - Added mid-clip thumbnail extraction fallback for black opening frames and wired live thumbnails into the mini-player bar.

@@ -4,7 +4,7 @@ All notable user-facing changes to MediaFlow are documented in this file.
 
 ## [Unreleased]
 
-## [0.1.4] - 2026-12-17
+## [0.1.5] - 2026-12-17
 - Calmed AMOLED dark-mode palette containers (`Lagoon` / `Berry`), `Home` Continue Watching card, `Settings` Quick Look card, and `EmptyState` / `PlaylistRow` badges so surfaces match `#000000` without neon glare.
 - Fixed black video thumbnails (added mid-clip `MediaMetadataRetriever` fallback in `ThumbnailCache`), wired real thumbnails + progress bar into `MiniPlayerBar`, and replaced `< 1 min` zero countdown with `< 1 min left`.
 - Decluttered `PlayerTopBar` on portrait phones (moving Orientation toggle to More menu on narrow widths), refined center Play/Pause contrast, added `48dp` touch targets + chapter tick alignment + scrub auto-hide lock on `SeekBar`, unified `AudioTab` slider & volume drag scales, exposed all `CropMode` / HDR / Color Range presets, and fixed `AbLoop.canEnable`, `QueueSheet` reorder stability, `ScreenshotSnackbar`, and `SleepTimerDialog` layout.

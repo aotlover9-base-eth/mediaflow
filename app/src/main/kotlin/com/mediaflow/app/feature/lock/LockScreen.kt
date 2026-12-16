@@ -157,7 +157,7 @@ fun LockScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(spacing.screenMargin),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(spacing.md, Alignment.SpaceBetween),
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
             // Expressive color band header
             Surface(
