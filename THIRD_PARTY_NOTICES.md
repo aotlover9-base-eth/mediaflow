@@ -16,7 +16,12 @@ The following libraries and assets are included in the project:
 | AndroidX Room (`androidx.room:room-runtime`, `room-ktx`, `room-compiler`, `room-testing`) | 2.8.5 | Apache-2.0 | Local SQLite database for library, resume, and history |
 | AndroidX DataStore Preferences (`androidx.datastore:datastore-preferences`) | 1.3.0 | Apache-2.0 | Typed key-value storage for app settings |
 | libVLC Android (`org.videolan.android:libvlc-all`) | 3.7.8 | LGPL-2.1-or-later | Default video and audio playback engine |
-| AndroidX Media3 Session (`androidx.media3:media3-session`) | 1.11.1 | Apache-2.0 | MediaSession, playback notification controls, and headset events |
+| libmpv Android (`dev.jdtech.mpv:libmpv`) | 1.1.0 | GPL-3.0-or-later (binary) / MIT (wrapper) | Switchable high-accuracy playback engine |
+| AndroidX Media3 Session (`androidx.media3:media3-session`) | 1.11.1 | Apache-2.0 | MediaSession, playback notification controls, and Android Auto `MediaLibraryService` |
+| AndroidX DocumentFile (`androidx.documentfile:documentfile`) | 1.1.0 | Apache-2.0 | Storage Access Framework folder browsing and file operations |
+| AndroidX ExifInterface (`androidx.exifinterface:exifinterface`) | 1.4.2 | Apache-2.0 | EXIF orientation reading and rotation persistence |
+| AndroidX Glance (`androidx.glance:glance-appwidget`, `glance-material3`) | 1.2.0 | Apache-2.0 | Home-screen widgets |
+| AndroidX Biometric (`androidx.biometric:biometric`, `biometric-compose`) | 1.4.0 | Apache-2.0 | Biometric app lock verification |
 | JUnit 4 (`junit:junit`) | 4.13.2 | EPL-1.0 | JVM unit testing (test scope only) |
 | Kotlinx Coroutines Test (`org.jetbrains.kotlinx:kotlinx-coroutines-test`) | 1.11.0 | Apache-2.0 | Coroutine test dispatchers (test scope only) |
 | Robolectric (`org.robolectric:robolectric`) | 4.18.1 | MIT | JVM Android framework simulation for Room/DataStore tests |

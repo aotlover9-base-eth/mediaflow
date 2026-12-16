@@ -109,7 +109,14 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.libvlc.all)
+    implementation(libs.libmpv)
     implementation(libs.androidx.media3.session)
+    implementation(libs.androidx.documentfile)
+    implementation(libs.androidx.exifinterface)
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
+    implementation(libs.androidx.biometric)
+    implementation(libs.androidx.biometric.compose)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

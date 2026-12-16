@@ -37,8 +37,35 @@ enum class ReduceMotionOption {
     OFF,
 }
 
+enum class UpscalingMode {
+    OFF,
+    AUTO,
+    SHARPEN,
+}
+
+enum class ToneMappingMode {
+    AUTO,
+    GENTLE,
+    STRONG,
+}
+
+enum class ScreenshotFormat {
+    PNG,
+    JPEG,
+}
+
+enum class UpdateSource {
+    GITHUB,
+    DRIVE,
+}
+
+enum class PlayerStyle {
+    IMMERSIVE,
+    MINI_PLAYER,
+}
+
 /**
- * Immutable snapshot of user settings backed by DataStore with defaults from prompt.md section 15.
+ * Immutable snapshot of all user settings backed by DataStore (prompt.md section 15).
  */
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -48,14 +75,31 @@ data class AppSettings(
     val compactDensity: Boolean = false,
     val motionMode: MotionMode = MotionMode.EXPRESSIVE,
     val reduceMotion: ReduceMotionOption = ReduceMotionOption.FOLLOW_SYSTEM,
+    val appLanguage: String = "system",
     val engineDefault: String = "libvlc",
     val tryOtherEngine: Boolean = true,
     val hwDecode: HwDecodeMode = HwDecodeMode.AUTO,
     val defaultSpeed: Float = 1.0f,
     val resumeMode: ResumeMode = ResumeMode.AUTO,
     val finishedPercent: Int = 95,
+    val autoPlayNext: Boolean = false,
+    val autoPlayCredits: Boolean = false,
     val backgroundPlayback: Boolean = true,
+    val pipOnHome: Boolean = true,
     val controlsTimeoutSeconds: Int = 3,
+    val autoRotate: Boolean = true,
+    val defaultAspect: String = "original",
+    val subtitleLanguage: String = "none",
+    val audioLanguage: String = "none",
+    val forcedSubs: Boolean = true,
+    val motionSmoothing: Boolean = false,
+    val upscalingMode: UpscalingMode = UpscalingMode.AUTO,
+    val sharpenStrength: Int = 40,
+    val toneMapping: ToneMappingMode = ToneMappingMode.AUTO,
+    val hdrOutput: Boolean = true,
+    val sleepFade: Boolean = true,
+    val screenshotFormat: ScreenshotFormat = ScreenshotFormat.PNG,
+    val playerStyle: PlayerStyle = PlayerStyle.IMMERSIVE,
     val gestureBrightness: Boolean = true,
     val gestureVolume: Boolean = true,
     val gestureSeek: Boolean = true,
@@ -69,6 +113,24 @@ data class AppSettings(
     val isGridLayout: Boolean = true,
     val defaultSort: VideoSortOption = VideoSortOption.DATE_ADDED,
     val showThumbnails: Boolean = true,
+    val excludedFolders: Set<String> = emptySet(),
+    val showAllFiles: Boolean = false,
     val historyPaused: Boolean = false,
+    val networkTimeoutSeconds: Int = 10,
+    val allowUntrustedCerts: Boolean = false,
+    val castIdleMinutes: Int = 10,
+    val appLockEnabled: Boolean = false,
+    val biometricEnabled: Boolean = true,
+    val lockAfterSeconds: Int = 0,
+    val updateSourceDefault: UpdateSource = UpdateSource.GITHUB,
+    val onboardingDone: Boolean = false,
+    val lastSeenVersion: String = "none",
+    val pinHash: String = "",
+    val pinSalt: String = "",
+    val pinIterations: Int = 100_000,
+    val pinFailedCount: Int = 0,
+    val pinLockoutUntilMs: Long = 0L,
+    val recentSearches: List<String> = emptyList(),
     val lastPlayedMediaId: String? = null,
+    val lastBackgroundedMs: Long = 0L,
 )

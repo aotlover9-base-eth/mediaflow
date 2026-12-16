@@ -43,31 +43,67 @@ class SettingsStore @Inject constructor(
         }
         .map { prefs -> prefs.toAppSettings() }
 
+    suspend fun update(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
+        dataStore.edit { block(it) }
+    }
+
     suspend fun setGridLayout(isGrid: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[SettingKeys.LIBRARY_LAYOUT] = if (isGrid) "grid" else "list"
-        }
+        dataStore.edit { it[SettingKeys.LIBRARY_LAYOUT] = if (isGrid) "grid" else "list" }
     }
 
     suspend fun setDefaultSort(sort: VideoSortOption) {
-        dataStore.edit { prefs ->
-            prefs[SettingKeys.DEFAULT_SORT] = sort.name.lowercase()
-        }
+        dataStore.edit { it[SettingKeys.DEFAULT_SORT] = sort.name.lowercase() }
     }
 
     suspend fun setLastPlayedMediaId(mediaId: String?) {
         dataStore.edit { prefs ->
-            if (mediaId == null) {
-                prefs.remove(SettingKeys.LAST_PLAYED_MEDIA_ID)
-            } else {
-                prefs[SettingKeys.LAST_PLAYED_MEDIA_ID] = mediaId
-            }
+            if (mediaId == null) prefs.remove(SettingKeys.LAST_PLAYED_MEDIA_ID)
+            else prefs[SettingKeys.LAST_PLAYED_MEDIA_ID] = mediaId
         }
     }
 
     suspend fun setDefaultSpeed(speed: Float) {
+        dataStore.edit { it[SettingKeys.DEFAULT_SPEED] = speed.coerceIn(0.25f, 4.0f) }
+    }
+
+    suspend fun setEngineDefault(engine: String) {
+        dataStore.edit { it[SettingKeys.ENGINE_DEFAULT] = engine }
+    }
+
+    suspend fun setHistoryPaused(paused: Boolean) {
+        dataStore.edit { it[SettingKeys.HISTORY_PAUSED] = paused }
+    }
+
+    suspend fun addRecentSearch(query: String) {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return
         dataStore.edit { prefs ->
-            prefs[SettingKeys.DEFAULT_SPEED] = speed.coerceIn(0.25f, 4.0f)
+            val current = prefs[SettingKeys.RECENT_SEARCHES]?.toMutableList() ?: mutableListOf()
+            current.removeAll { it.equals(trimmed, ignoreCase = true) }
+            current.add(0, trimmed)
+            prefs[SettingKeys.RECENT_SEARCHES] = current.take(10).toSet()
+        }
+    }
+
+    suspend fun clearRecentSearches() {
+        dataStore.edit { it.remove(SettingKeys.RECENT_SEARCHES) }
+    }
+
+    suspend fun resetAllToDefaults() {
+        dataStore.edit { prefs ->
+            val pinHash = prefs[SettingKeys.PIN_HASH]
+            val pinSalt = prefs[SettingKeys.PIN_SALT]
+            val pinIter = prefs[SettingKeys.PIN_ITERATIONS]
+            val onboarding = prefs[SettingKeys.ONBOARDING_DONE]
+            prefs.clear()
+            if (pinHash != null && pinSalt != null && pinIter != null) {
+                prefs[SettingKeys.PIN_HASH] = pinHash
+                prefs[SettingKeys.PIN_SALT] = pinSalt
+                prefs[SettingKeys.PIN_ITERATIONS] = pinIter
+            }
+            if (onboarding != null) {
+                prefs[SettingKeys.ONBOARDING_DONE] = onboarding
+            }
         }
     }
 
@@ -114,6 +150,28 @@ class SettingsStore @Inject constructor(
         val sort = VideoSortOption.entries.firstOrNull {
             it.name.equals(this[SettingKeys.DEFAULT_SORT], ignoreCase = true)
         } ?: VideoSortOption.DATE_ADDED
+        val upscaling = when (this[SettingKeys.UPSCALING_MODE]) {
+            "off" -> UpscalingMode.OFF
+            "sharpen" -> UpscalingMode.SHARPEN
+            else -> UpscalingMode.AUTO
+        }
+        val toneMapping = when (this[SettingKeys.TONE_MAPPING]) {
+            "gentle" -> ToneMappingMode.GENTLE
+            "strong" -> ToneMappingMode.STRONG
+            else -> ToneMappingMode.AUTO
+        }
+        val screenshotFmt = when (this[SettingKeys.SCREENSHOT_FORMAT]) {
+            "jpeg" -> ScreenshotFormat.JPEG
+            else -> ScreenshotFormat.PNG
+        }
+        val updateSrc = when (this[SettingKeys.UPDATE_SOURCE_DEFAULT]) {
+            "drive" -> UpdateSource.DRIVE
+            else -> UpdateSource.GITHUB
+        }
+        val playerStyle = when (this[SettingKeys.PLAYER_STYLE]) {
+            "mini_player" -> PlayerStyle.MINI_PLAYER
+            else -> PlayerStyle.IMMERSIVE
+        }
 
         return AppSettings(
             themeMode = themeMode,
@@ -123,14 +181,31 @@ class SettingsStore @Inject constructor(
             compactDensity = this[SettingKeys.DENSITY] == "compact",
             motionMode = motionMode,
             reduceMotion = reduceMotion,
+            appLanguage = this[SettingKeys.APP_LANGUAGE] ?: "system",
             engineDefault = this[SettingKeys.ENGINE_DEFAULT] ?: "libvlc",
             tryOtherEngine = this[SettingKeys.TRY_OTHER_ENGINE] ?: true,
             hwDecode = hwDecode,
             defaultSpeed = (this[SettingKeys.DEFAULT_SPEED] ?: 1.0f).coerceIn(0.25f, 4.0f),
             resumeMode = resumeMode,
             finishedPercent = (this[SettingKeys.FINISHED_PERCENT] ?: 95).coerceIn(80, 100),
+            autoPlayNext = this[SettingKeys.AUTO_PLAY_NEXT] ?: false,
+            autoPlayCredits = this[SettingKeys.AUTO_PLAY_CREDITS] ?: false,
             backgroundPlayback = this[SettingKeys.BACKGROUND_PLAYBACK] ?: true,
+            pipOnHome = this[SettingKeys.PIP_ON_HOME] ?: true,
             controlsTimeoutSeconds = (this[SettingKeys.CONTROLS_TIMEOUT_S] ?: 3).coerceIn(2, 10),
+            autoRotate = this[SettingKeys.AUTO_ROTATE] ?: true,
+            defaultAspect = this[SettingKeys.DEFAULT_ASPECT] ?: "original",
+            subtitleLanguage = this[SettingKeys.SUBTITLE_LANGUAGE] ?: "none",
+            audioLanguage = this[SettingKeys.AUDIO_LANGUAGE] ?: "none",
+            forcedSubs = this[SettingKeys.FORCED_SUBS] ?: true,
+            motionSmoothing = this[SettingKeys.MOTION_SMOOTHING] ?: false,
+            upscalingMode = upscaling,
+            sharpenStrength = (this[SettingKeys.SHARPEN_STRENGTH] ?: 40).coerceIn(0, 100),
+            toneMapping = toneMapping,
+            hdrOutput = this[SettingKeys.HDR_OUTPUT] ?: true,
+            sleepFade = this[SettingKeys.SLEEP_FADE] ?: true,
+            screenshotFormat = screenshotFmt,
+            playerStyle = playerStyle,
             gestureBrightness = this[SettingKeys.GESTURE_BRIGHTNESS] ?: true,
             gestureVolume = this[SettingKeys.GESTURE_VOLUME] ?: true,
             gestureSeek = this[SettingKeys.GESTURE_SEEK] ?: true,
@@ -144,8 +219,26 @@ class SettingsStore @Inject constructor(
             isGridLayout = (this[SettingKeys.LIBRARY_LAYOUT] ?: "grid") != "list",
             defaultSort = sort,
             showThumbnails = this[SettingKeys.SHOW_THUMBNAILS] ?: true,
+            excludedFolders = this[SettingKeys.EXCLUDED_FOLDERS] ?: emptySet(),
+            showAllFiles = this[SettingKeys.SHOW_ALL_FILES] ?: false,
             historyPaused = this[SettingKeys.HISTORY_PAUSED] ?: false,
+            networkTimeoutSeconds = this[SettingKeys.NETWORK_TIMEOUT_S] ?: 10,
+            allowUntrustedCerts = this[SettingKeys.ALLOW_UNTRUSTED_CERTS] ?: false,
+            castIdleMinutes = (this[SettingKeys.CAST_IDLE_MINUTES] ?: 10).coerceIn(1, 30),
+            appLockEnabled = this[SettingKeys.APP_LOCK_ENABLED] ?: false,
+            biometricEnabled = this[SettingKeys.BIOMETRIC_ENABLED] ?: true,
+            lockAfterSeconds = this[SettingKeys.LOCK_AFTER_SECONDS] ?: 0,
+            updateSourceDefault = updateSrc,
+            onboardingDone = this[SettingKeys.ONBOARDING_DONE] ?: false,
+            lastSeenVersion = this[SettingKeys.LAST_SEEN_VERSION] ?: "none",
+            pinHash = this[SettingKeys.PIN_HASH] ?: "",
+            pinSalt = this[SettingKeys.PIN_SALT] ?: "",
+            pinIterations = this[SettingKeys.PIN_ITERATIONS] ?: 100_000,
+            pinFailedCount = this[SettingKeys.PIN_FAILED_COUNT] ?: 0,
+            pinLockoutUntilMs = this[SettingKeys.PIN_LOCKOUT_UNTIL_MS] ?: 0L,
+            recentSearches = this[SettingKeys.RECENT_SEARCHES]?.toList().orEmpty(),
             lastPlayedMediaId = this[SettingKeys.LAST_PLAYED_MEDIA_ID],
+            lastBackgroundedMs = this[SettingKeys.LAST_BACKGROUNDED_MS] ?: 0L,
         )
     }
 }
