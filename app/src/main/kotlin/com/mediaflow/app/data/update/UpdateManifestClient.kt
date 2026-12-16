@@ -83,7 +83,7 @@ class UpdateManifestClient @Inject constructor(
         const val TARGET_ABI = "arm64-v8a"
         const val TIMEOUT_MS = 10_000
         const val DEFAULT_MANIFEST_URL =
-            "https://raw.githubusercontent.com/OWNER/mediaflow/main/update/latest.json"
+            "https://raw.githubusercontent.com/aotlover9-base-eth/mediaflow/main/update/latest.json"
 
         private val SHA256_REGEX = Regex("^[0-9a-f]{64}$")
 

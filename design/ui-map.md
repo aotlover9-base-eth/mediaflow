@@ -1,6 +1,6 @@
 # MediaFlow UI Map
 
-Maps every Stitch HTML export in `design/stitch/` (exported from Stitch project `14934689855278206310`) to screens `S01`–`S28`, target Compose packages, current implementation status, and any adaptations.
+Maps every Stitch HTML export in `design/stitch/` (exported from Stitch project `14934689855278206310`) to screens `S01`–`S28`, exact Compose / connection file paths, implementation status, and deviations.
 
 ## Design System & Tokens
 
@@ -14,39 +14,56 @@ Maps every Stitch HTML export in `design/stitch/` (exported from Stitch project 
   - `app/src/main/kotlin/com/mediaflow/app/core/design/theme/Motion.kt`
   - `app/src/main/kotlin/com/mediaflow/app/core/design/theme/MediaFlowTheme.kt`
 
-## Screen Mapping (All 36 Stitch Exports)
+## Screen Mapping (All 36 Stitch Exports Across S01–S28)
 
-| Screen | Stitch Export File(s) | Target Compose Package | Status | Notes / Deviations |
+| Screen | Stitch Export File(s) | Exact Implementation Path(s) | Status | Notes / Deviations |
 |---|---|---|---|---|
-| S01 Lock screen | `design/stitch/01-lock-screen.html` | `feature/lock` | Planned (M7) | — |
-| S02 Onboarding | `design/stitch/02-onboarding.html` | `feature/onboarding` | Planned (M1/M8) | — |
-| S03 Permission states | `design/stitch/03-permission-states.html` | `feature/permissions` | Implemented (M1) | `MediaPermissionBanner` renders Limited (`Select more`), Denied (`Try again`), and Permanently Denied (`Open settings`) states from live Android permission checks; Granted renders no banner. |
-| S04 Home | `design/stitch/04-home-light-sunrise.html`, `04-home-dark-amoled.html`, `04-home-lagoon.html`, `04-home-berry.html` | `feature/home` | Implemented (M1) | Displays Continue watching, Recently added, S03 banner, loading skeletons, real empty state, and `MiniPlayerBar` above the 5-tab bar. Favorites/Playlists rows arrive in M4. |
-| S05 Videos | `design/stitch/05-videos-light.html`, `05-videos-dark.html` | `feature/videos` | Implemented (M1) | Live MediaStore videos with 512px cached thumbnails, Grid/List toggle, sort menu, search, filter chips, duplicate-name folder subtitle, and S03 banner. Multi-select bar & item menu arrive in M4. |
-| S06 Folders | `design/stitch/06-folders.html` | `feature/folders` | M0 Shell Implemented | M0 shows header, `Add folder` button, and real empty state. Review-only `State` button omitted; SAF picker & breadcrumbs wired in M4. |
-| S07 Images | `design/stitch/07-images.html` | `feature/images` | M0 Shell Implemented | M0 shows header (`Slideshow`, `Sort`), search bar, and real empty state. MediaStore image grid wired in M5. |
-| S08 Image viewer | `design/stitch/08-image-viewer.html` | `feature/imageviewer` | Planned (M5) | — |
-| S09 Network | `design/stitch/09-network.html` | `feature/network` | M0 Shell Implemented | M0 shows header (`Add share`, `Add link`) and real empty state. Add Share/Link modal sheets & SMB/NFS/HTTP backend wired in M6. |
-| S10 Player | `design/stitch/10-player-portrait-light-sunrise.html`, `10-player-dark-landscape.html`, `10-player-lagoon.html`, `10-player-berry.html` | `feature/player` | M1 Implemented | Full-screen `SurfaceView` stage with libVLC playback, portrait/landscape controls, glowing seek bar, Speed sheet (0.25x–4.0x), Previous/Next/Skip, all touch gestures, buffering/error/ended states. Picture/Aspect/Subtitles/Audio/Lock/PiP pills show M2–M3 notices until implemented. |
-| S11 Player settings sheet | `design/stitch/11-player-settings-sheet.html` | `feature/playersheet` | Planned (M2–M3) | — |
-| S12 Queue sheet | `design/stitch/12-queue-sheet.html` | `feature/queue` | Planned (M3) | — |
-| S13 Chapters sheet | `design/stitch/13-chapters-sheet.html` | `feature/chapters` | Planned (M3) | — |
-| S14 Bookmarks sheet | `design/stitch/14-bookmarks-sheet.html` | `feature/bookmarks` | Planned (M4) | — |
-| S15 Video info sheet | `design/stitch/15-video-info-sheet.html` | `feature/fileinfo` | Planned (M2/M4) | — |
-| S16 Favorites and playlists | `design/stitch/16-favorites-and-playlists.html` | `feature/playlists` | Planned (M4) | — |
-| S17 History | `design/stitch/17-history.html` | `feature/history` | Planned (M4) | — |
-| S18 Rename and delete dialogs | `design/stitch/18-rename-and-delete-dialogs.html` | `feature/dialogs` | Planned (M4) | — |
-| S19 Sleep timer dialog | `design/stitch/19-sleep-timer-dialog.html` | `feature/sleeptimer` | Planned (M2) | — |
-| S20 Screenshot snackbar | `design/stitch/20-screenshot-snackbar.html` | `feature/snackbars` | Planned (M2) | — |
-| S21 Settings | `design/stitch/21-settings-light.html`, `21-settings-dark-amoled.html` | `feature/settings` | Planned (M8) | — |
-| S22 Settings sections | `design/stitch/22-settings-sub-screens.html` | `feature/settings/sections` | Planned (M8) | — |
-| S23 App lock setup | `design/stitch/23-app-lock-setup.html` | `feature/security` | Planned (M7) | — |
-| S24 Update flow | `design/stitch/24-update-flow.html` | `feature/update` | Planned (M8) | — |
-| S25 What's new | `design/stitch/25-what-s-new.html` | `feature/whatsnew` | Planned (M8) | — |
-| S26 About | `design/stitch/26-about.html` | `feature/about` | Planned (M8) | — |
-| S27 Home-screen widgets | `design/stitch/27-home-screen-widgets.html` | `connections/widget` | Planned (M7) | — |
-| S28 Android Auto browse list | `design/stitch/28-android-auto-browse-list.html` | `connections/auto` | Planned (M7) | — |
+| S01 Lock screen | `design/stitch/01-lock-screen.html` | `app/src/main/kotlin/com/mediaflow/app/feature/lock/LockScreen.kt`, `LockViewModel.kt` | Implemented | 4–8 digit PIN keypad (long-press backspace clears), biometric button via `BiometricPrompt` (active even during 30s 5-strike lockout), persistent lockout countdown, and Forgot PIN explanation dialog. |
+| S02 Onboarding | `design/stitch/02-onboarding.html` | `app/src/main/kotlin/com/mediaflow/app/feature/onboarding/OnboardingScreen.kt`, `OnboardingViewModel.kt` | Implemented | Three-page flow (Welcome, Media access, Look) with Skip/Back/Next/Get started; Look choices persist immediately to `SettingsStore`. |
+| S03 Permission states | `design/stitch/03-permission-states.html` | `app/src/main/kotlin/com/mediaflow/app/feature/permissions/PermissionCard.kt` | Implemented | `MediaPermissionBanner` renders Limited (`Select more`), Denied (`Try again`), and Permanently Denied (`Open settings`) states from live Android permission checks; Granted renders no banner. |
+| S04 Home | `design/stitch/04-home-light-sunrise.html`, `04-home-dark-amoled.html`, `04-home-lagoon.html`, `04-home-berry.html` | `app/src/main/kotlin/com/mediaflow/app/feature/home/HomeScreen.kt`, `HomeViewModel.kt`, `feature/player/MiniPlayerBar.kt` | Implemented | Live Continue watching, Recently added, Favorites row, Playlists/History shortcuts, S03 banner, loading skeletons, real empty state, and `MiniPlayerBar` above the 5-tab bar. |
+| S05 Videos | `design/stitch/05-videos-light.html`, `05-videos-dark.html` | `app/src/main/kotlin/com/mediaflow/app/feature/videos/VideosScreen.kt`, `VideosViewModel.kt`, `SelectionBar.kt` | Implemented | Live MediaStore videos with 512px cached thumbnails, Grid/List toggle, natural-order sort menu, recent searches, filter chips (All/Unwatched/In progress/Favorites), duplicate-name folder subtitle, S03 banner, context menu, and multi-select action bar replacing bottom bar. |
+| S06 Folders | `design/stitch/06-folders.html` | `app/src/main/kotlin/com/mediaflow/app/feature/folders/FoldersScreen.kt`, `FoldersViewModel.kt` | Implemented | SAF `DocumentFile` folder grants, storage summary card, clickable breadcrumb path, 200-entry paging, revoked grant re-grant banner, and empty state. Review-only `State` button in Stitch export omitted. |
+| S07 Images | `design/stitch/07-images.html` | `app/src/main/kotlin/com/mediaflow/app/feature/images/ImagesScreen.kt`, `ImagesViewModel.kt` | Implemented | MediaStore image grid grouped by folder or month (non-tappable headers), search, sort menu, and slideshow launcher. |
+| S08 Image viewer | `design/stitch/08-image-viewer.html` | `app/src/main/kotlin/com/mediaflow/app/feature/imageviewer/ImageViewerScreen.kt`, `ImageViewerViewModel.kt`, `SlideshowSheet.kt` | Implemented | Horizontal swipe pager, 1x–8x pinch zoom, double-tap 2.5x zoom, 90° rotation with EXIF/bitmap persistence confirmation dialog, animated WebP/GIF support, EXIF details, share/delete, and configurable slideshow. |
+| S09 Network | `design/stitch/09-network.html` | `app/src/main/kotlin/com/mediaflow/app/feature/network/NetworkScreen.kt`, `NetworkViewModel.kt`, `AddShareSheet.kt`, `AddLinkSheet.kt` | Implemented | Shares \| Links segmented view, SMB/NFS share browser & Keystore-encrypted credentials, direct HTTP/HLS/DASH link validator with Paste, offline banner, and test-connection spinner. |
+| S10 Player | `design/stitch/10-player-portrait-light-sunrise.html`, `10-player-dark-landscape.html`, `10-player-lagoon.html`, `10-player-berry.html` | `app/src/main/kotlin/com/mediaflow/app/feature/player/PlayerScreen.kt`, `PlayerViewModel.kt`, `PlayerUiModels.kt`, `PlayerTopBar.kt`, `SeekBar.kt`, `PlayerActionRow.kt`, `PlayerOverlay.kt`, `PipLayout.kt` | Implemented | Full-screen `SurfaceView` stage with dual `libVLC`/`libmpv` playback, portrait/landscape/PiP/locked layouts, A-B markers, skip intro/credits pills, paused frame step, screenshot capture, touch gestures, buffering/error/ended/live/audio-only states, and integrated Cast/Bookmarks/Info sheets. |
+| S11 Player settings sheet | `design/stitch/11-player-settings-sheet.html` | `app/src/main/kotlin/com/mediaflow/app/feature/playersheet/PlayerSettingsSheet.kt`, `PictureTab.kt`, `AspectTab.kt`, `AudioTab.kt`, `SubtitlesTab.kt`, `PlaybackTab.kt`, `EngineTab.kt` | Implemented | Six-tab sheet matching export order (Picture, Aspect, Audio, Subtitles, Playback, Engine); capability-gated controls disable with a reason when unsupported on the active engine (`libVLC` vs `libmpv`). |
+| S12 Queue sheet | `design/stitch/12-queue-sheet.html` | `app/src/main/kotlin/com/mediaflow/app/feature/queue/QueueSheet.kt` | Implemented | Queue count, active item highlight, drag/button reorder, Shuffle toggle, Repeat (`Off`, `One`, `All`), Add videos picker, Clear queue, and empty state. |
+| S13 Chapters sheet | `design/stitch/13-chapters-sheet.html` | `app/src/main/kotlin/com/mediaflow/app/feature/chapters/ChaptersSheet.kt` | Implemented | Numbered chapter rows with titles (fallback `Chapter n`) and timestamps, active chapter highlight, tap-to-jump, and empty state (`This file has no chapters.`). |
+| S14 Bookmarks sheet | `design/stitch/14-bookmarks-sheet.html` | `app/src/main/kotlin/com/mediaflow/app/feature/bookmarks/BookmarksSheet.kt` | Implemented | Top `Add bookmark` action, thumbnail + timestamp + label rows, tap to seek, long press to Rename or Delete, and empty state. |
+| S15 Video info sheet | `design/stitch/15-video-info-sheet.html` | `app/src/main/kotlin/com/mediaflow/app/feature/fileinfo/VideoInfoSheet.kt`, `FileInfoViewModel.kt` | Implemented | Grouped metadata facts (`Not available` fallback, `Network source` for remote URIs), color matrix override selector, and Copy path / Rename / Delete / Share actions. |
+| S16 Favorites and playlists | `design/stitch/16-favorites-and-playlists.html` | `app/src/main/kotlin/com/mediaflow/app/feature/playlists/PlaylistsScreen.kt`, `PlaylistDetailScreen.kt`, `PlaylistsViewModel.kt` | Implemented | Favorites & Playlists tabs, `New playlist` dialog with validation, and Playlist detail view with item count, Play all, Shuffle play, and reorderable rows. |
+| S17 History | `design/stitch/17-history.html` | `app/src/main/kotlin/com/mediaflow/app/feature/history/HistoryScreen.kt`, `HistoryViewModel.kt` | Implemented | Day-grouped watch history rows with thumbnail, title, time watched, progress, row delete menu, `Pause history`, `Clear all`, and paused/empty states. |
+| S18 Rename and delete dialogs | `design/stitch/18-rename-and-delete-dialogs.html` | `app/src/main/kotlin/com/mediaflow/app/feature/dialogs/RenameDialog.kt`, `DeleteConfirmDialog.kt` | Implemented | Rename splits base name and fixed extension suffix with live validation (`MediaFlow only` note for network items); Delete places destructive button after Cancel. |
+| S19 Sleep timer dialog | `design/stitch/19-sleep-timer-dialog.html` | `app/src/main/kotlin/com/mediaflow/app/feature/sleeptimer/SleepTimerDialog.kt` | Implemented | 15/30/45/60/90/120m presets, `End of video` chip, 1–720m custom input with validation/clamping, fade-out toggle, and live countdown with `Cancel timer`. |
+| S20 Screenshot snackbar | `design/stitch/20-screenshot-snackbar.html` | `app/src/main/kotlin/com/mediaflow/app/feature/snackbars/ScreenshotSnackbar.kt` | Implemented | Saved state (`Open`, `Share`, plus `Saved as SDR` tag on HDR sources) and Error state (`Try again`). |
+| S21 Settings | `design/stitch/21-settings-light.html`, `21-settings-dark-amoled.html` | `app/src/main/kotlin/com/mediaflow/app/feature/settings/SettingsScreen.kt`, `SettingsViewModel.kt` | Implemented | Ten category rows (Appearance, Player, Gestures, Library, Network, Connections, Security, Data, About, Updates) plus bottom `Check for updates` button with current version. |
+| S22 Settings sections | `design/stitch/22-settings-sub-screens.html` | `app/src/main/kotlin/com/mediaflow/app/feature/settings/sections/` (`AppearanceSettings.kt`, `PlayerSettings.kt`, `GesturesSettings.kt`, `LibrarySettings.kt`, `NetworkSettings.kt`, `ConnectionsSettings.kt`, `SecuritySettings.kt`, `DataSettings.kt`, `AboutSettings.kt`, `UpdatesSettings.kt`, `SettingsComponents.kt`) | Implemented | Covers every setting key in `prompt.md` §15 (`SettingKeys.kt`) with dependent-row disable reasons and confirmation dialogs for destructive Data actions. |
+| S23 App lock setup | `design/stitch/23-app-lock-setup.html` | `app/src/main/kotlin/com/mediaflow/app/feature/security/AppLockSetupScreen.kt`, `PinEntry.kt` | Implemented | 4–8 digit PIN creation/confirmation, biometric toggle gated by `BiometricManager`, lock-after interval selector, and Change/Remove PIN verification. |
+| S24 Update flow | `design/stitch/24-update-flow.html` | `app/src/main/kotlin/com/mediaflow/app/feature/update/UpdateScreen.kt`, `UpdateViewModel.kt` | Implemented | Idle, checking, up-to-date, update-available (GitHub / Google Drive selector), downloading progress, SHA-256 verification badge, install-blocked permission redirect, ready-to-install, and §18 error states. |
+| S25 What's new | `design/stitch/25-what-s-new.html` | `app/src/main/kotlin/com/mediaflow/app/feature/whatsnew/WhatsNewScreen.kt` | Implemented | Displays `What's new in <version>` bullets parsed from `assets/changelog.md` once per version, with `Got it` persistence. |
+| S26 About | `design/stitch/26-about.html` | `app/src/main/kotlin/com/mediaflow/app/feature/about/AboutScreen.kt`, `LicensesScreen.kt` | Implemented | App name/version/build, GPL-3.0-or-later license viewer, third-party notices, GitHub source & issue links, and user-requested `Copy diagnostics`. |
+| S27 Home-screen widgets | `design/stitch/27-home-screen-widgets.html` | `app/src/main/kotlin/com/mediaflow/app/connections/widget/RecentVideoWidget.kt`, `WidgetSmall.kt`, `WidgetMedium.kt`, `WidgetReceiver.kt` | Implemented | Built with AndroidX Glance (`GlanceAppWidget`): Small (thumbnail + play) and Medium (title, progress, previous/play-pause/next) plus Empty and Missing-file states. |
+| S28 Android Auto browse list | `design/stitch/28-android-auto-browse-list.html` | `app/src/main/kotlin/com/mediaflow/app/connections/auto/MediaLibraryService.kt`, `AutoTree.kt` | Implemented | AndroidX Media3 `MediaLibraryService` exposing paged (50/page) Continue watching, Recent, Favorites, Playlists, and local Folders with audio-only car transport controls. |
 
-## Engine Capability Matrix (To be populated in M2)
+## M2 Engine Capability Matrix (`libVLC` vs `libmpv`)
 
-Reserved for Milestone 2 testing of `libVLC` and `libmpv` on `arm64-v8a` hardware (`prompt.md` §8).
+Capabilities below reflect `EngineCapabilities` declared by `LibVlcEngine.kt` and `LibMpvEngine.kt` (`prompt.md` §8). Where an engine reports `No` or `Partial`, the UI disables or hides the control with an explanatory reason. Note: hardware verification on `arm64-v8a` device builds should confirm each entry before release.
+
+| Capability | `libVLC` (`LibVlcEngine`) | `libmpv` (`LibMpvEngine`) | Implementation Notes |
+|---|---|---|---|
+| Video surface | `SurfaceView` | `SurfaceView` | Both engines render to `SurfaceView` (`vo=gpu` + `opengl-es=yes` on `libmpv`); no `TextureView` fallback is used. |
+| Speed with pitch kept | Yes (0.25x–4.0x) | Yes (0.25x–4.0x) | `libVLC` uses `--audio-time-stretch`; `libmpv` uses `audio-pitch-correction=yes` (`scaletempo2`). |
+| Frame stepping (paused) | Partial (time-step) | Yes (native) | `libVLC` steps by `1000 / fps` ms via `setTime` (`supportsNativeFrameStep = false`); `libmpv` uses `frame-step` / `frame-back-step`. |
+| Snapshot at native size | Yes (`PixelCopy`) | Yes (native) | `libVLC` captures `SurfaceView` via `PixelCopy` scaled to source dimensions (max 3840px width); `libmpv` runs `screenshot-to-file` (`video` mode). |
+| Live picture filters | No | Yes | `libmpv` applies live `brightness`, `contrast`, `saturation`, `gamma`, `hue`, and `sharpen`. `libVLC` disables live filter sliders in S11. |
+| Tone mapping selection | No (auto only) | Yes (Auto / Gentle / Strong) | `libmpv` configures `tone-mapping`, `tone-mapping-param`, and `target-colorspace-hint`; `libVLC` disables curve selection in S11. |
+| Color matrix / range override | No (reopen required) | Yes (live) | `libmpv` sets `video-output-levels` and `format=colormatrix=...` filter chain; `libVLC` disables live override. |
+| Upscaling / GPU sharpen | Open-time only | Yes (Lanczos/Bilinear + shader) | `libmpv` applies `scale` and `sharpen` live; `libVLC` applies `--swscale-mode` at open time. |
+| Motion smoothing | No | No | `supportsMotionSmoothing = false` on both engines; S11 hides/disables motion smoothing with an unsupported notice. |
+| Rotation & flip | No (engine-level) | Yes (live) | `libmpv` applies `video-rotate` and `hflip`/`vflip`; `libVLC` disables engine rotation/flip. |
+| Subtitle delay & audio delay | Yes | Yes | Both support +/-5,000 ms delay stepping. |
+| External SRT / VTT / ASS | Yes | Yes | Both load sidecar/picked subtitles with charset encoding options. |
+| Subtitle styling | No (runtime) | Yes (live) | `libmpv` sets font size, color, border, shadow, background, and position live; `libVLC` disables runtime style controls. |
+| Loudness normalization | Yes (Equalizer preamp) | Yes (`lavfi` `loudnorm`) | `libVLC` uses a `MediaPlayer.Equalizer` preamp fallback; `libmpv` uses `lavfi=[loudnorm=I=-16:TP=-1.5:LRA=11]`. |

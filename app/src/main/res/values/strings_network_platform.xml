@@ -359,6 +359,7 @@
     <string name="licenses_notices_tab">Third-party notices</string>
 
     <!-- S27 Widgets & S28 Android Auto -->
+    <string name="widget_description">Play or resume your most recent video from the home screen</string>
     <string name="widget_empty_title">No recent video</string>
     <string name="widget_missing_title">Video not found.</string>
     <string name="widget_open_app">Open MediaFlow</string>

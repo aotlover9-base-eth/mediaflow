@@ -4,6 +4,27 @@ All notable user-facing changes to MediaFlow are documented in this file.
 
 ## [Unreleased]
 
+### M2–M3: Dual Engines, Picture Quality, Subtitles, Audio, Queue & Windowing
+- Added `libmpv` as a switchable playback engine alongside `libVLC` (default), with mid-playback position-preserving engine switching and automatic fallback on open failure.
+- Added live picture filters (Brightness, Contrast, Saturation, Gamma, Sharpness, Hue), presets (Standard, Vivid, Cinematic, Warm, Cool, Custom), HDR-to-SDR tone mapping curves, color matrix/range overrides, upscaling/sharpen controls, and full aspect/crop/rotate/flip/zoom/pan transforms.
+- Added embedded and external SRT/VTT/ASS subtitle loading, automatic sidecar discovery, character encoding selection, delay stepping, and live subtitle styling (`libmpv`).
+- Added multi-audio track switching, audio delay stepping, loudness normalization, and persistent volume boost (up to 200%).
+- Added the 6-tab Player Settings sheet (S11), Queue sheet with reorder/shuffle/repeat (S12), Chapters sheet (S13), A-B loop repeat, intro/credits skip markers, frame stepping while paused, Sleep Timer dialog (S19), native/surface screenshots with snackbar actions (S20), Picture-in-Picture mode, and gesture lock mode.
+
+### M4–M5: Library, Folders, Collections & Image Viewer
+- Added Storage Access Framework folder browsing with clickable breadcrumbs, 200-item paging, and revoked-grant recovery (S06).
+- Added Favorites, custom Playlists with drag/button reordering (S16), timestamped Video Bookmarks (S14), Watch History grouped by day with pause/clear controls (S17), and detailed File Info sheets (S15).
+- Added multi-select actions on Videos (S05), safe Rename/Delete confirmation dialogs (S18), and Home screen Favorites, Continue watching hide/mark-watched, and Playlists shortcuts (S04).
+- Added the Images tab grouped by folder or month (S07) and full-screen Image Viewer (S08) with 1x–8x pinch zoom, double-tap zoom, animated GIF/WebP playback, EXIF details, saveable 90° rotation, share/delete, and configurable slideshows.
+
+### M6–M8: Network, Casting, Connections, Security, Settings & Updates
+- Added SMB/NFS network share browsing with Android Keystore AES-256-GCM credential protection and direct HTTP/HLS/DASH link streaming (S09), plus opening media links and files shared from other apps.
+- Added Wi-Fi DLNA/UPnP discovery and TV casting backed by a token-protected local HTTP Range media server.
+- Added Android Auto browse tree via `MediaLibraryService` (S28), AndroidX Glance home-screen widgets (S27), four static app shortcuts, and audio focus / unplugged-headset handling.
+- Added PIN + biometric App Lock with 5-strike 30-second persistent lockout and configurable background timeout (S01, S23).
+- Added the full Settings hierarchy covering every preference (S21–S22), self-update flow with GitHub/Google Drive manifest checking and SHA-256 verification (S24), What's new notes (S25), About & open-source licenses (S26), and first-run Onboarding (S02).
+
+### M0–M1: Foundation & Local Playback
 - Added local video library scanning via Android MediaStore with cached 512px thumbnails, grid/list layout toggle, search, filter chips, and natural-order sorting.
 - Added runtime storage permission state banners (Granted, Limited access, Denied, and Permanently denied).
 - Added the full-screen video player powered by libVLC with portrait/landscape controls, playback speed (0.25x to 4.0x), previous/next queue navigation, and touch gestures (brightness, volume with 200% boost, horizontal seek, double-tap skip, pinch zoom/pan, and long-press 2x speed).

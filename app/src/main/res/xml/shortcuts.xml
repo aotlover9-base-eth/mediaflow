@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="continue_watching"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/home_continue_watching"
+        android:shortcutLongLabel="@string/home_continue_watching">
+        <intent
+            android:action="com.mediaflow.app.shortcut.CONTINUE_WATCHING"
+            android:targetPackage="com.mediaflow.app"
+            android:targetClass="com.mediaflow.app.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="videos"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/nav_videos"
+        android:shortcutLongLabel="@string/nav_videos">
+        <intent
+            android:action="com.mediaflow.app.shortcut.VIDEOS"
+            android:targetPackage="com.mediaflow.app"
+            android:targetClass="com.mediaflow.app.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="images"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/nav_images"
+        android:shortcutLongLabel="@string/nav_images">
+        <intent
+            android:action="com.mediaflow.app.shortcut.IMAGES"
+            android:targetPackage="com.mediaflow.app"
+            android:targetClass="com.mediaflow.app.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="network"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/nav_network"
+        android:shortcutLongLabel="@string/nav_network">
+        <intent
+            android:action="com.mediaflow.app.shortcut.NETWORK"
+            android:targetPackage="com.mediaflow.app"
+            android:targetClass="com.mediaflow.app.MainActivity" />
+    </shortcut>
+</shortcuts>

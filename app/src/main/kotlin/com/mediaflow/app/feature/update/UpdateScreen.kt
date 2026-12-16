@@ -512,7 +512,7 @@ private fun UpdateErrorCard(
         UpdateError.GitHubUnavailable -> R.string.update_error_github_unavailable
         UpdateError.ChecksumMismatch -> R.string.update_error_checksum
         UpdateError.LowStorage -> R.string.update_error_low_storage
-        UpdateError.InstallsNotAllowed -> R.string.update_error_installer_cancelled
+        UpdateError.InstallsNotAllowed -> R.string.update_install_blocked_body
         UpdateError.InstallerCancelled -> R.string.update_error_installer_cancelled
         UpdateError.SignatureDiffers -> R.string.update_error_signature
     }

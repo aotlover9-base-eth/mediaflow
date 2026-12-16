@@ -1,13 +1,15 @@
 package com.mediaflow.app.feature.player
 
 import android.app.Activity
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.WindowManager
@@ -54,9 +56,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,7 +73,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.app.PictureInPictureModeChangedInfo
-import androidx.core.content.ContextCompat
 import androidx.core.util.Consumer
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -80,19 +83,25 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mediaflow.app.R
+import com.mediaflow.app.connections.cast.CastController
+import com.mediaflow.app.connections.cast.CastSheet
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 import com.mediaflow.app.core.design.tokens.DesignTokens
+import com.mediaflow.app.data.files.ColorMatrixOverride
+import com.mediaflow.app.feature.bookmarks.BookmarksSheet
 import com.mediaflow.app.feature.chapters.ChaptersSheet
+import com.mediaflow.app.feature.fileinfo.VideoInfoSheet
 import com.mediaflow.app.feature.playersheet.PlayerSettingsSheet
 import com.mediaflow.app.feature.queue.QueueSheet
 import com.mediaflow.app.feature.sleeptimer.SleepTimerDialog
 import com.mediaflow.app.feature.snackbars.ScreenshotSnackbar
-import com.mediaflow.app.player.engine.EngineType
 import com.mediaflow.app.player.gestures.PlayerGestureCallbacks
 import com.mediaflow.app.player.gestures.PlayerGestureConfig
 import com.mediaflow.app.player.gestures.playerGestures
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 
 /**
  * S10 Player route matching Stitch 10-player portrait, landscape, PiP, and locked designs.
@@ -165,13 +174,14 @@ fun PlayerRoute(
                 }
 
                 PlayerEffect.RequestPipMode -> {
+                    val act = activity ?: return@collect
                     val playback = viewModel.uiState.value.playback
-                    PipParamsBuilder.tryEnterPip(
-                        activity = activity,
-                        width = playback.width,
-                        height = playback.height,
+                    viewModel.pipController.enterPip(
+                        activity = act,
                         isPlaying = playback.isPlaying,
                         autoEnterEnabled = viewModel.uiState.value.settings.pipOnHome,
+                        videoWidth = playback.width,
+                        videoHeight = playback.height,
                     )
                 }
 
@@ -208,13 +218,15 @@ fun PlayerRoute(
         uiState.playback.isPlaying,
         uiState.settings.pipOnHome,
     ) {
-        PipParamsBuilder.tryUpdateParams(
-            activity = activity,
-            width = uiState.playback.width,
-            height = uiState.playback.height,
-            isPlaying = uiState.playback.isPlaying,
-            autoEnterEnabled = uiState.settings.pipOnHome,
-        )
+        activity?.let { act ->
+            viewModel.pipController.updateParams(
+                activity = act,
+                isPlaying = uiState.playback.isPlaying,
+                autoEnterEnabled = uiState.settings.pipOnHome,
+                videoWidth = uiState.playback.width,
+                videoHeight = uiState.playback.height,
+            )
+        }
     }
 
     // Apply initial autoRotate preference for this session and restore on leave.
@@ -234,25 +246,16 @@ fun PlayerRoute(
         }
         componentActivity?.addOnPictureInPictureModeChangedListener(pipListener)
 
-        val pipReceiver = object : BroadcastReceiver() {
-            override fun onReceive(ctx: Context?, intent: Intent?) {
-                when (intent?.getStringExtra(PipParamsBuilder.EXTRA_PIP_COMMAND)) {
-                    PipParamsBuilder.CMD_PREVIOUS -> viewModel.previous()
-                    PipParamsBuilder.CMD_PLAY_PAUSE -> viewModel.togglePlayPause()
-                    PipParamsBuilder.CMD_NEXT -> viewModel.next()
-                }
-            }
-        }
-        ContextCompat.registerReceiver(
-            context,
-            pipReceiver,
-            IntentFilter(PipParamsBuilder.ACTION_PIP_CONTROL),
-            ContextCompat.RECEIVER_NOT_EXPORTED,
+        val pipReceiver = viewModel.pipController.registerActionReceiver(
+            context = context,
+            onPrevious = viewModel::previous,
+            onTogglePlayPause = viewModel::togglePlayPause,
+            onNext = viewModel::next,
         )
 
         onDispose {
             componentActivity?.removeOnPictureInPictureModeChangedListener(pipListener)
-            runCatching { context.unregisterReceiver(pipReceiver) }
+            viewModel.pipController.unregisterActionReceiver(context, pipReceiver)
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
@@ -311,29 +314,28 @@ fun PlayerRoute(
         onStepFrame = viewModel::stepFrame,
         onRetry = viewModel::retry,
         onReplay = viewModel::replay,
-        onTryOtherEngine = {
-            val alt = if (uiState.playback.engineType == EngineType.LIBVLC) {
-                EngineType.LIBMPV
-            } else {
-                EngineType.LIBVLC
-            }
-            viewModel.switchEngine(alt)
-        },
+        onTryOtherEngine = viewModel::tryOtherEngine,
         onLock = viewModel::lockScreen,
         onUnlock = viewModel::unlockScreen,
         onCycleOrientation = viewModel::cycleOrientation,
         onRequestPip = viewModel::requestPip,
         onOpenCast = {
+            viewModel.openCastSheet()
             onOpenCast()
-            viewModel.showDisabledReason(R.string.coming_soon_m6)
         },
+        onCloseCastSheet = viewModel::closeCastSheet,
         onOpenFileInfo = {
+            viewModel.openVideoInfoSheet()
             uiState.playback.currentItem?.mediaId?.let(onOpenFileInfo)
         },
+        onCloseVideoInfoSheet = viewModel::closeVideoInfoSheet,
+        onColorMatrixOverrideChanged = viewModel::setColorMatrixOverride,
         onOpenBookmarks = {
+            viewModel.openBookmarksSheet()
             uiState.playback.currentItem?.mediaId?.let(onOpenBookmarks)
         },
-        onAddBookmark = viewModel::addBookmarkAtCurrentPosition,
+        onCloseBookmarksSheet = viewModel::closeBookmarksSheet,
+        onAddBookmark = { viewModel.addBookmarkAtCurrentPosition() },
         onScreenshot = viewModel::captureScreenshot,
         onToggleFavorite = viewModel::toggleFavorite,
         onShareMedia = viewModel::shareCurrentMedia,
@@ -363,6 +365,7 @@ fun PlayerRoute(
         onPickSubtitleFile = {
             subtitlePickerLauncher.launch(arrayOf("*/*"))
         },
+        castController = viewModel.castController,
         viewModel = viewModel,
         gestureCallbacks = remember(viewModel) {
             object : PlayerGestureCallbacks {
@@ -412,8 +415,12 @@ fun PlayerScreen(
     onCycleOrientation: () -> Unit,
     onRequestPip: () -> Unit,
     onOpenCast: () -> Unit,
+    onCloseCastSheet: () -> Unit,
     onOpenFileInfo: () -> Unit,
+    onCloseVideoInfoSheet: () -> Unit,
+    onColorMatrixOverrideChanged: (ColorMatrixOverride) -> Unit,
     onOpenBookmarks: () -> Unit,
+    onCloseBookmarksSheet: () -> Unit,
     onAddBookmark: () -> Unit,
     onScreenshot: () -> Unit,
     onToggleFavorite: () -> Unit,
@@ -440,6 +447,7 @@ fun PlayerScreen(
     onCloseSleepTimer: () -> Unit,
     onShowDisabledReason: (String) -> Unit,
     onPickSubtitleFile: () -> Unit,
+    castController: CastController,
     viewModel: PlayerViewModel,
     gestureCallbacks: PlayerGestureCallbacks,
     modifier: Modifier = Modifier,
@@ -449,6 +457,7 @@ fun PlayerScreen(
     val item = playback.currentItem
     val gestureScope = rememberCoroutineScope()
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    var activeSurfaceView by remember { mutableStateOf<SurfaceView?>(null) }
 
     val gestureConfig = PlayerGestureConfig(
         brightnessEnabled = uiState.settings.gestureBrightness,
@@ -467,13 +476,18 @@ fun PlayerScreen(
         val aspect = uiState.aspectState
         val flipX = if (aspect.flipHorizontal) -1f else 1f
         val flipY = if (aspect.flipVertical) -1f else 1f
+        // Engines with native rotation/flip/zoom/pan (e.g. libmpv) apply transforms in the video pipeline;
+        // applying them again on the View layer would double-transform the frame.
+        val applyViewTransform = !playback.capabilities.supportsRotationAndFlip
         AndroidView(
             factory = { ctx ->
                 SurfaceView(ctx).apply {
                     keepScreenOn = true
+                    activeSurfaceView = this
                     holder.addCallback(
                         object : SurfaceHolder.Callback {
                             override fun surfaceCreated(holder: SurfaceHolder) {
+                                activeSurfaceView = this@apply
                                 onAttachSurface(this@apply)
                             }
 
@@ -487,6 +501,9 @@ fun PlayerScreen(
                             }
 
                             override fun surfaceDestroyed(holder: SurfaceHolder) {
+                                if (activeSurfaceView === this@apply) {
+                                    activeSurfaceView = null
+                                }
                                 onDetachSurface()
                             }
                         },
@@ -495,15 +512,24 @@ fun PlayerScreen(
             },
             update = { view ->
                 view.keepScreenOn = playback.isPlaying
+                activeSurfaceView = view
             },
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    scaleX = uiState.zoom * flipX
-                    scaleY = uiState.zoom * flipY
-                    rotationZ = aspect.rotationDegrees.toFloat()
-                    translationX = uiState.panOffset.x
-                    translationY = uiState.panOffset.y
+                    if (applyViewTransform) {
+                        scaleX = uiState.zoom * flipX
+                        scaleY = uiState.zoom * flipY
+                        rotationZ = aspect.rotationDegrees.toFloat()
+                        translationX = uiState.panOffset.x
+                        translationY = uiState.panOffset.y
+                    } else {
+                        scaleX = 1f
+                        scaleY = 1f
+                        rotationZ = 0f
+                        translationX = 0f
+                        translationY = 0f
+                    }
                 }
                 .playerGestures(
                     config = gestureConfig,
@@ -780,6 +806,54 @@ fun PlayerScreen(
                 onDismiss = onCloseSleepTimer,
             )
         }
+
+        // Cast Sheet (DLNA/UPnP)
+        if (uiState.castSheetVisible) {
+            CastSheet(
+                castController = castController,
+                currentItem = item,
+                onDismiss = onCloseCastSheet,
+            )
+        }
+
+        // S14 Bookmarks Sheet
+        if (uiState.bookmarksSheetVisible && item != null) {
+            BookmarksSheet(
+                mediaId = item.mediaId,
+                currentPositionMs = playback.positionMs,
+                onJumpToPosition = onSeekTo,
+                onDismiss = onCloseBookmarksSheet,
+                captureThumbnail = { captureSurfaceBitmap(activeSurfaceView) },
+            )
+        }
+
+        // S15 Video Info Sheet
+        if (uiState.videoInfoSheetVisible && item != null) {
+            VideoInfoSheet(
+                mediaId = item.mediaId,
+                onDismiss = onCloseVideoInfoSheet,
+                onShowMessage = onShowDisabledReason,
+                fallbackUri = item.uri.toString(),
+                fallbackTitle = item.title,
+                fallbackMime = item.mimeType,
+                liveAudioTracks = uiState.audioTracks.map { track ->
+                    listOf(track.label, track.language, track.codec)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" • ")
+                },
+                liveSubtitleTracks = uiState.subtitleTracks.map { track ->
+                    listOf(track.label, track.language, track.format)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" • ")
+                },
+                liveChapterCount = uiState.chapters.size.takeIf { it > 0 },
+                onColorMatrixOverrideChanged = onColorMatrixOverrideChanged,
+                onDeleted = {
+                    onCloseVideoInfoSheet()
+                    onBack()
+                },
+            )
+        }
     }
 }
 
@@ -973,6 +1047,43 @@ private fun buildMetaSubtitle(width: Int, height: Int, fps: Float, hdr: String):
     if (hdr.isNotBlank()) parts += hdr
     if (fps > 0f) parts += "${fps.toInt()} fps"
     return parts.joinToString(", ")
+}
+
+private suspend fun captureSurfaceBitmap(surfaceView: SurfaceView?): Bitmap? {
+    if (surfaceView == null ||
+        surfaceView.width <= 0 ||
+        surfaceView.height <= 0 ||
+        !surfaceView.holder.surface.isValid
+    ) {
+        return null
+    }
+    val thumbW = surfaceView.width.coerceAtMost(320)
+    val thumbH = ((surfaceView.height.toFloat() / surfaceView.width.toFloat()) * thumbW)
+        .toInt()
+        .coerceAtLeast(1)
+    val bitmap = Bitmap.createBitmap(thumbW, thumbH, Bitmap.Config.ARGB_8888)
+    return suspendCancellableCoroutine { cont ->
+        runCatching {
+            PixelCopy.request(
+                surfaceView,
+                bitmap,
+                { copyResult ->
+                    if (!cont.isActive) {
+                        bitmap.recycle()
+                    } else if (copyResult == PixelCopy.SUCCESS) {
+                        cont.resume(bitmap)
+                    } else {
+                        bitmap.recycle()
+                        cont.resume(null)
+                    }
+                },
+                Handler(Looper.getMainLooper()),
+            )
+        }.onFailure {
+            bitmap.recycle()
+            if (cont.isActive) cont.resume(null)
+        }
+    }
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

@@ -11,6 +11,14 @@ import com.mediaflow.app.data.prefs.UpscalingMode
 import com.mediaflow.app.player.controller.PlayQueue
 import com.mediaflow.app.player.controller.PlaybackState
 import com.mediaflow.app.player.gestures.GestureOverlayState
+import com.mediaflow.app.player.picture.AspectMode as CoreAspectMode
+import com.mediaflow.app.player.picture.CropMode
+import com.mediaflow.app.player.picture.FilterPreset as CoreFilterPreset
+import com.mediaflow.app.player.picture.FilterSettings as CoreFilterSettings
+import com.mediaflow.app.player.picture.VideoTransformState
+import com.mediaflow.app.player.subtitles.SubtitleEncodingOption
+import com.mediaflow.app.player.subtitles.SubtitleStyle as CoreSubtitleStyle
+import kotlin.math.roundToInt
 
 enum class PlayerSheetTab {
     PICTURE,
@@ -28,6 +36,27 @@ enum class PicturePreset {
     WARM,
     COOL,
     CUSTOM,
+    ;
+
+    fun toCorePreset(): CoreFilterPreset = when (this) {
+        STANDARD -> CoreFilterPreset.STANDARD
+        VIVID -> CoreFilterPreset.VIVID
+        CINEMATIC -> CoreFilterPreset.CINEMATIC
+        WARM -> CoreFilterPreset.WARM
+        COOL -> CoreFilterPreset.COOL
+        CUSTOM -> CoreFilterPreset.CUSTOM
+    }
+
+    companion object {
+        fun fromCore(preset: CoreFilterPreset): PicturePreset = when (preset) {
+            CoreFilterPreset.STANDARD -> STANDARD
+            CoreFilterPreset.VIVID -> VIVID
+            CoreFilterPreset.CINEMATIC -> CINEMATIC
+            CoreFilterPreset.WARM -> WARM
+            CoreFilterPreset.COOL -> COOL
+            CoreFilterPreset.CUSTOM -> CUSTOM
+        }
+    }
 }
 
 @Immutable
@@ -40,32 +69,29 @@ data class PictureFiltersState(
     val hue: Int = 0,
     val preset: PicturePreset = PicturePreset.STANDARD,
 ) {
+    fun toCoreFilters(): CoreFilterSettings = CoreFilterSettings(
+        preset = preset.toCorePreset(),
+        brightness = brightness,
+        contrast = contrast,
+        saturation = saturation,
+        gamma = gamma,
+        sharpness = sharpness,
+        hue = hue,
+    ).clamped()
+
     companion object {
-        fun fromPreset(preset: PicturePreset): PictureFiltersState = when (preset) {
-            PicturePreset.STANDARD -> PictureFiltersState(preset = PicturePreset.STANDARD)
-            PicturePreset.VIVID -> PictureFiltersState(
-                contrast = 10,
-                saturation = 30,
-                preset = PicturePreset.VIVID,
-            )
-            PicturePreset.CINEMATIC -> PictureFiltersState(
-                contrast = 15,
-                saturation = -8,
-                gamma = -5,
-                preset = PicturePreset.CINEMATIC,
-            )
-            PicturePreset.WARM -> PictureFiltersState(
-                saturation = 5,
-                hue = 8,
-                preset = PicturePreset.WARM,
-            )
-            PicturePreset.COOL -> PictureFiltersState(
-                saturation = 5,
-                hue = -8,
-                preset = PicturePreset.COOL,
-            )
-            PicturePreset.CUSTOM -> PictureFiltersState(preset = PicturePreset.CUSTOM)
-        }
+        fun fromCore(filters: CoreFilterSettings): PictureFiltersState = PictureFiltersState(
+            brightness = filters.brightness,
+            contrast = filters.contrast,
+            saturation = filters.saturation,
+            gamma = filters.gamma,
+            sharpness = filters.sharpness,
+            hue = filters.hue,
+            preset = PicturePreset.fromCore(filters.preset),
+        )
+
+        fun fromPreset(preset: PicturePreset): PictureFiltersState =
+            fromCore(CoreFilterSettings.fromPreset(preset.toCorePreset()))
     }
 }
 
@@ -88,9 +114,13 @@ enum class AspectMode(val key: String, val ratio: Float?) {
     CUSTOM("custom", null),
     ;
 
+    fun toCoreAspectMode(): CoreAspectMode = CoreAspectMode.fromKey(key)
+
     companion object {
         fun fromKey(key: String): AspectMode =
             entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: ORIGINAL
+
+        fun fromCore(mode: CoreAspectMode): AspectMode = fromKey(mode.key)
     }
 }
 
@@ -106,6 +136,18 @@ data class AspectTransformState(
 ) {
     val activeCustomRatio: Float
         get() = customWidth.coerceIn(1, 99).toFloat() / customHeight.coerceIn(1, 99).toFloat()
+
+    companion object {
+        fun fromCore(transform: VideoTransformState): AspectTransformState = AspectTransformState(
+            mode = AspectMode.fromCore(transform.aspectMode),
+            customWidth = transform.customAspectRatio.width,
+            customHeight = transform.customAspectRatio.height,
+            cropEnabled = transform.cropMode != CropMode.NONE,
+            rotationDegrees = transform.rotationDegrees,
+            flipHorizontal = transform.flipHorizontal,
+            flipVertical = transform.flipVertical,
+        )
+    }
 }
 
 @Immutable
@@ -136,13 +178,38 @@ enum class SubtitleEncoding(val labelRes: Int?, val rawLabel: String) {
     UTF_16(null, "UTF-16"),
     WINDOWS_1252(null, "Windows-1252"),
     ISO_8859_1(null, "ISO-8859-1"),
+    ;
+
+    fun toCoreEncoding(): SubtitleEncodingOption = when (this) {
+        AUTO -> SubtitleEncodingOption.AUTO
+        UTF_8 -> SubtitleEncodingOption.UTF_8
+        UTF_16 -> SubtitleEncodingOption.UTF_16
+        WINDOWS_1252 -> SubtitleEncodingOption.WINDOWS_1252
+        ISO_8859_1 -> SubtitleEncodingOption.ISO_8859_1
+    }
+
+    companion object {
+        fun fromCore(option: SubtitleEncodingOption): SubtitleEncoding = when (option) {
+            SubtitleEncodingOption.AUTO -> AUTO
+            SubtitleEncodingOption.UTF_8 -> UTF_8
+            SubtitleEncodingOption.UTF_16 -> UTF_16
+            SubtitleEncodingOption.WINDOWS_1252 -> WINDOWS_1252
+            SubtitleEncodingOption.ISO_8859_1 -> ISO_8859_1
+        }
+    }
 }
 
-enum class SubtitleFont(val labelRes: Int) {
-    SANS(R.string.subs_font_sans),
-    SERIF(R.string.subs_font_serif),
-    MONO(R.string.subs_font_mono),
-    ROUNDED(R.string.subs_font_rounded),
+enum class SubtitleFont(val labelRes: Int, val fontFamily: String) {
+    SANS(R.string.subs_font_sans, "sans-serif"),
+    SERIF(R.string.subs_font_serif, "serif"),
+    MONO(R.string.subs_font_mono, "monospace"),
+    ROUNDED(R.string.subs_font_rounded, "sans-serif-rounded"),
+    ;
+
+    companion object {
+        fun fromFamily(family: String): SubtitleFont =
+            entries.firstOrNull { it.fontFamily.equals(family, ignoreCase = true) } ?: SANS
+    }
 }
 
 enum class SubtitleColorOption(val argb: Long) {
@@ -164,7 +231,35 @@ data class SubtitleStyleState(
     val shadowEnabled: Boolean = true,
     val backgroundOpacityPercent: Int = 40,
     val verticalPositionPercent: Int = 8,
-)
+) {
+    fun toCoreStyle(): CoreSubtitleStyle = CoreSubtitleStyle(
+        fontFamily = font.fontFamily,
+        fontSizeSp = textSizeSp.toFloat(),
+        textColorArgb = textColor.argb,
+        outlineColorArgb = outlineColor.argb,
+        outlineWidthDp = outlineWidthDp.toFloat(),
+        shadowEnabled = shadowEnabled,
+        backgroundOpacity = (backgroundOpacityPercent.coerceIn(0, 100) / 100f),
+        verticalPositionPercent = verticalPositionPercent.coerceIn(0, 100),
+        overrideAssStyles = overrideAss,
+    ).clamped()
+
+    companion object {
+        fun fromCore(style: CoreSubtitleStyle): SubtitleStyleState = SubtitleStyleState(
+            overrideAss = style.overrideAssStyles,
+            font = SubtitleFont.fromFamily(style.fontFamily),
+            textSizeSp = style.fontSizeSp.roundToInt(),
+            textColor = SubtitleColorOption.entries.firstOrNull { it.argb == style.textColorArgb }
+                ?: SubtitleColorOption.WHITE,
+            outlineColor = SubtitleColorOption.entries.firstOrNull { it.argb == style.outlineColorArgb }
+                ?: SubtitleColorOption.BLACK,
+            outlineWidthDp = style.outlineWidthDp.roundToInt(),
+            shadowEnabled = style.shadowEnabled,
+            backgroundOpacityPercent = (style.backgroundOpacity * 100f).roundToInt().coerceIn(0, 100),
+            verticalPositionPercent = style.verticalPositionPercent,
+        )
+    }
+}
 
 @Immutable
 data class AbLoopState(
@@ -240,6 +335,9 @@ data class PlayerUiState(
     val queueSheetVisible: Boolean = false,
     val chaptersSheetVisible: Boolean = false,
     val sleepTimerDialogVisible: Boolean = false,
+    val castSheetVisible: Boolean = false,
+    val bookmarksSheetVisible: Boolean = false,
+    val videoInfoSheetVisible: Boolean = false,
     val pictureFilters: PictureFiltersState = PictureFiltersState(),
     val toneMapping: ToneMappingMode = ToneMappingMode.AUTO,
     val upscalingMode: UpscalingMode = UpscalingMode.AUTO,

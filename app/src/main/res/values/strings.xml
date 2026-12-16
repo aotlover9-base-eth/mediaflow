@@ -111,14 +111,6 @@
     <string name="notification_channel_playback">Playback</string>
     <string name="notification_channel_playback_desc">Media playback controls while playing in the background</string>
 
-    <!-- Milestone deferrals (M2-M8) -->
-    <string name="coming_soon_m2">Picture controls and libmpv switching arrive in Milestone 2.</string>
-    <string name="coming_soon_m3">Subtitles, audio tracks, queue sheet, PiP, and lock arrive in Milestone 3.</string>
-    <string name="coming_soon_m4">Folder browsing, playlists, and file info arrive in Milestone 4.</string>
-    <string name="coming_soon_m5">Image gallery and viewer arrive in Milestone 5.</string>
-    <string name="coming_soon_m6">Network shares, links, and casting arrive in Milestone 6.</string>
-    <string name="coming_soon_m8">Full Settings arrive in Milestone 8.</string>
-
     <!-- Typed AppError messages -->
     <string name="error_permission_missing">Storage permission is needed to scan your media library.</string>
     <string name="error_not_found">File not found.</string>

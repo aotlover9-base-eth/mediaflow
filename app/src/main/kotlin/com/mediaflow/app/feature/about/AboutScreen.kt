@@ -44,8 +44,8 @@ import com.mediaflow.app.R
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 import com.mediaflow.app.core.design.theme.MediaFlowMonoStyle
 
-private const val GITHUB_REPO_URL = "https://github.com/OWNER/mediaflow"
-private const val GITHUB_ISSUES_URL = "https://github.com/OWNER/mediaflow/issues"
+private const val GITHUB_REPO_URL = "https://github.com/aotlover9-base-eth/mediaflow"
+private const val GITHUB_ISSUES_URL = "https://github.com/aotlover9-base-eth/mediaflow/issues"
 
 /**
  * S26 About screen matching Stitch 26-about.html with license, third-party notices,

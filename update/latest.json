@@ -1,0 +1,11 @@
+{
+  "versionCode": 1,
+  "versionName": "0.1.0",
+  "publishedAt": "2026-12-16T00:00:00Z",
+  "minSdk": 31,
+  "abi": "arm64-v8a",
+  "releaseNotes": "Initial MediaFlow 0.1.0 release.",
+  "githubApkUrl": "https://github.com/aotlover9-base-eth/mediaflow/releases/download/v0.1.0/mediaflow-0.1.0-arm64-v8a.apk",
+  "driveApkUrl": "",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+}
