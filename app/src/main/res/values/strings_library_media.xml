@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- S04 Home & S05 Videos additions -->
+    <string name="home_continue_count">%1$d videos</string>
+    <string name="home_playlists_shortcut">Playlists</string>
+    <string name="home_history_shortcut">History</string>
+    <string name="home_hide_continue">Hide from Continue watching</string>
+    <string name="home_mark_watched">Mark as watched</string>
+    <string name="home_hidden_from_continue">Hidden from Continue watching</string>
+    <string name="home_marked_watched">Marked as watched</string>
+
+    <string name="videos_recent_searches">Recent:</string>
+    <string name="videos_clear_recent">Clear</string>
+    <string name="videos_select_multiple">Select multiple</string>
+    <string name="videos_selected_count">%1$d selected</string>
+    <string name="videos_select_all">Select all</string>
+    <string name="videos_clear_selection">Clear selection</string>
+    <string name="videos_action_play">Play</string>
+    <string name="videos_action_queue">Queue</string>
+    <string name="videos_action_add_queue">Add to queue</string>
+    <string name="videos_action_playlist">Playlist</string>
+    <string name="videos_action_add_playlist">Add to playlist</string>
+    <string name="videos_action_favorite">Favorite</string>
+    <string name="videos_action_unfavorite">Remove from favorites</string>
+    <string name="videos_action_share">Share</string>
+    <string name="videos_action_delete">Delete</string>
+    <string name="videos_action_info">Info</string>
+    <string name="videos_action_rename">Rename</string>
+    <string name="videos_added_to_queue">Added to queue</string>
+    <string name="videos_favorite_updated">Favorites updated</string>
+    <string name="videos_info_single_only">Select a single item to view info</string>
+
+    <!-- S06 Folders -->
+    <string name="folders_local_storage">Local storage</string>
+    <string name="folders_free_space">%1$s free</string>
+    <string name="folders_indexed_count">%1$d folders indexed for instant playback</string>
+    <string name="folders_root">Folders</string>
+    <string name="folders_empty_folder_title">This folder is empty</string>
+    <string name="folders_empty_folder_body">This folder has no videos or images.</string>
+    <string name="folders_revoked_title">Folder access expired</string>
+    <string name="folders_revoked_body">Access to this folder was removed. Grant access again.</string>
+    <string name="folders_grant_again">Grant access again</string>
+    <string name="folders_remove_grant">Remove folder</string>
+    <string name="folders_options_cd">Folder options</string>
+    <string name="folders_file_options_cd">File options</string>
+    <string name="folders_play_all">Play all videos</string>
+    <string name="folders_load_more">Load more (%1$d of %2$d)</string>
+    <string name="folders_item_count">%1$d items</string>
+    <string name="folders_read_only">This folder is read-only.</string>
+    <string name="folders_already_added">Folder already added</string>
+
+    <!-- S07 Images -->
+    <string name="images_group_by_folder">Group by folder</string>
+    <string name="images_group_by_month">Group by month</string>
+    <string name="images_photo_count">%1$d photos</string>
+    <string name="images_sort_name">Name (A to Z)</string>
+    <string name="images_sort_date_added">Date added</string>
+    <string name="images_sort_date_modified">Date modified</string>
+    <string name="images_sort_size">Size</string>
+    <string name="images_search_empty">No matches for \"%1$s\".</string>
+    <string name="images_today">Today</string>
+    <string name="images_yesterday">Yesterday</string>
+    <string name="images_badge_gif">GIF</string>
+    <string name="images_badge_webp">WEBP</string>
+    <string name="images_badge_heic">HEIC</string>
+    <string name="images_badge_raw">RAW</string>
+
+    <!-- S08 Image viewer & Slideshow -->
+    <string name="viewer_share">Share image</string>
+    <string name="viewer_delete">Delete image</string>
+    <string name="viewer_details">Image details</string>
+    <string name="viewer_save_rotation">Save rotation</string>
+    <string name="viewer_rotate">Rotate</string>
+    <string name="viewer_stop_slideshow">Stop</string>
+    <string name="viewer_zoom_hint">Pinch to zoom, swipe left or right</string>
+    <string name="viewer_large_image_note">Large image, shown at reduced size.</string>
+    <string name="viewer_decode_error">Can\'t open this image</string>
+    <string name="viewer_detail_name">Name: %1$s</string>
+    <string name="viewer_detail_size">Size: %1$s</string>
+    <string name="viewer_detail_dimensions">Dimensions: %1$d x %2$d</string>
+    <string name="viewer_detail_date">Date: %1$s</string>
+    <string name="viewer_save_rotation_title">Save rotation?</string>
+    <string name="viewer_save_rotation_body">Saving re-encodes the image. JPEG quality 95; PNG is lossless.</string>
+    <string name="viewer_save_rotation_unsupported">Saving rotation isn\'t available for this format.</string>
+    <string name="viewer_save_rotation_saved">Rotation saved</string>
+    <string name="viewer_save">Save</string>
+
+    <string name="slideshow_title">Slideshow settings</string>
+    <string name="slideshow_interval">Interval</string>
+    <string name="slideshow_interval_seconds">%1$ds</string>
+    <string name="slideshow_transition">Transition</string>
+    <string name="slideshow_transition_fade">Fade</string>
+    <string name="slideshow_transition_slide">Slide</string>
+    <string name="slideshow_transition_none">None</string>
+    <string name="slideshow_shuffle">Shuffle</string>
+    <string name="slideshow_start">Start slideshow</string>
+
+    <!-- S14 Bookmarks sheet -->
+    <string name="bookmarks_title">Bookmarks</string>
+    <string name="bookmarks_add">Add bookmark</string>
+    <string name="bookmarks_empty">No bookmarks for this video yet.</string>
+    <string name="bookmarks_rename">Rename bookmark</string>
+    <string name="bookmarks_delete">Delete bookmark</string>
+    <string name="bookmarks_label_hint">Bookmark label</string>
+
+    <!-- S15 Video info sheet -->
+    <string name="fileinfo_title">Video info</string>
+    <string name="fileinfo_copy_path">Copy path</string>
+    <string name="fileinfo_copied">Path copied</string>
+    <string name="fileinfo_container">Container</string>
+    <string name="fileinfo_video_codec">Video codec</string>
+    <string name="fileinfo_resolution">Resolution</string>
+    <string name="fileinfo_aspect_ratio">Display aspect</string>
+    <string name="fileinfo_frame_rate">Frame rate</string>
+    <string name="fileinfo_bit_depth">Bit depth</string>
+    <string name="fileinfo_hdr_format">HDR format</string>
+    <string name="fileinfo_color_primaries">Color primaries</string>
+    <string name="fileinfo_color_transfer">Transfer</string>
+    <string name="fileinfo_color_matrix_range">Color matrix &amp; range</string>
+    <string name="fileinfo_bitrate">Bitrate</string>
+    <string name="fileinfo_duration">Duration</string>
+    <string name="fileinfo_size">Size</string>
+    <string name="fileinfo_chapters">Chapters</string>
+    <string name="fileinfo_path">Path</string>
+    <string name="fileinfo_network_source">Network source</string>
+    <string name="fileinfo_tracks">Audio &amp; subtitle tracks</string>
+    <string name="fileinfo_audio_tracks">Audio: %1$s</string>
+    <string name="fileinfo_subtitle_tracks">Subtitles: %1$s</string>
+    <string name="fileinfo_notes">Notes</string>
+    <string name="fileinfo_color_override">Color matrix override</string>
+    <string name="fileinfo_not_available">Not available</string>
+    <string name="fileinfo_fps_value">%1$.2f fps</string>
+    <string name="fileinfo_bitrate_mbps">%1$.1f Mbps</string>
+    <string name="fileinfo_bitrate_kbps">%1$d kbps</string>
+    <string name="fileinfo_bit_depth_value">%1$d-bit</string>
+    <string name="fileinfo_chapters_count">%1$d chapters</string>
+    <string name="fileinfo_assumed_709">Color matrix inferred as BT.709 (720p or taller).</string>
+    <string name="fileinfo_assumed_601">Color matrix inferred as BT.601 (SD resolution).</string>
+
+    <!-- S16 Favorites & Playlists -->
+    <string name="playlists_title">Favorites &amp; playlists</string>
+    <string name="playlists_tab_favorites">Favorites</string>
+    <string name="playlists_tab_playlists">Playlists</string>
+    <string name="playlists_create">Create</string>
+    <string name="playlists_new">New playlist</string>
+    <string name="playlists_play_all">Play all</string>
+    <string name="playlists_shuffle">Shuffle</string>
+    <string name="playlists_video_count">%1$d videos</string>
+    <string name="playlists_empty_favorites">Tap the heart on a video to add it here.</string>
+    <string name="playlists_empty_playlists">Create a playlist to group videos.</string>
+    <string name="playlists_empty_detail">No videos in this playlist yet.</string>
+    <string name="playlists_name_hint">Playlist name</string>
+    <string name="playlists_rename_title">Rename playlist</string>
+    <string name="playlists_delete_title">Delete playlist?</string>
+    <string name="playlists_delete_body">The videos stay in your library.</string>
+    <string name="playlists_error_empty">Playlist name cannot be empty.</string>
+    <string name="playlists_error_length">Name must be 1 to 60 characters.</string>
+    <string name="playlists_error_duplicate">A playlist with this name already exists.</string>
+    <string name="playlists_move_up">Move up</string>
+    <string name="playlists_move_down">Move down</string>
+    <string name="playlists_remove_item">Remove from playlist</string>
+    <string name="playlists_add_to_title">Add to playlist</string>
+    <string name="playlists_added_count">Added to %1$s</string>
+
+    <!-- S17 History -->
+    <string name="history_title">History</string>
+    <string name="history_clear_all">Clear all</string>
+    <string name="history_clear_confirm_title">Clear watch history?</string>
+    <string name="history_clear_confirm_body">This removes all watch history entries. Your video files stay on your device.</string>
+    <string name="history_pause_switch">Pause watch history</string>
+    <string name="history_paused_banner">History is paused.</string>
+    <string name="history_empty_title">Nothing watched yet.</string>
+    <string name="history_empty_body">Videos you play will appear here by day.</string>
+    <string name="history_browse_videos">Browse videos</string>
+    <string name="history_watched_to">Watched to %1$s</string>
+    <string name="history_finished">Finished</string>
+    <string name="history_file_not_found">File not found</string>
+    <string name="history_remove_entry">Delete entry</string>
+
+    <!-- S18 Rename & Delete dialogs -->
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_rename_title">Rename file</string>
+    <string name="dialog_rename_action">Rename</string>
+    <string name="dialog_rename_label">File name</string>
+    <string name="dialog_rename_network_note">Changes the name in MediaFlow only.</string>
+    <string name="dialog_rename_error_empty">File name cannot be empty.</string>
+    <string name="dialog_rename_error_slash">File name cannot contain "/" or "\\".</string>
+    <string name="dialog_rename_error_length">File name must be 1 to 200 characters.</string>
+    <string name="dialog_rename_error_duplicate">Another item in this folder already has that name.</string>
+    <string name="dialog_rename_failed">This file can\'t be renamed here.</string>
+
+    <string name="dialog_delete_title">Delete video?</string>
+    <string name="dialog_delete_title_multi">Delete %1$d items?</string>
+    <string name="dialog_delete_body">This removes the file from your device.</string>
+    <string name="dialog_delete_body_multi">This removes %1$d files from your device.</string>
+    <string name="dialog_delete_action">Delete</string>
+    <string name="dialog_delete_network_unsupported">Deleting from network shares is not available in this version.</string>
+</resources>

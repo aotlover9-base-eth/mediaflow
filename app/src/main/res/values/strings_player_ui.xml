@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- S10 Top bar, overlays & more menu -->
+    <string name="player_live">LIVE</string>
+    <string name="player_audio_only">Audio playback</string>
+    <string name="player_chapters">Chapters</string>
+    <string name="player_screenshot">Screenshot</string>
+    <string name="player_sleep_timer">Sleep timer</string>
+    <string name="player_bookmarks">Bookmarks</string>
+    <string name="player_add_bookmark">Add bookmark</string>
+    <string name="player_bookmark_added">Bookmark added at %1$s</string>
+    <string name="player_info">Info</string>
+    <string name="player_share">Share</string>
+    <string name="player_favorite">Favorite</string>
+    <string name="player_unfavorite">Remove from favorites</string>
+    <string name="player_save_to_network">Save to Network</string>
+    <string name="player_orientation">Orientation</string>
+    <string name="player_orientation_auto">Auto</string>
+    <string name="player_orientation_portrait">Portrait</string>
+    <string name="player_orientation_landscape">Landscape</string>
+    <string name="player_orientation_toast">Orientation: %1$s</string>
+
+    <!-- S10 Skip markers & chapters -->
+    <string name="player_skip_intro">Skip intro</string>
+    <string name="player_skip_credits">Skip credits</string>
+    <string name="player_prev_chapter">Previous chapter</string>
+    <string name="player_next_chapter">Next chapter</string>
+    <string name="player_mark_intro_start">Mark intro start</string>
+    <string name="player_mark_intro_end">Mark intro end</string>
+    <string name="player_mark_credits_start">Mark credits start</string>
+    <string name="player_clear_markers">Clear markers</string>
+    <string name="player_markers_saved">Marker saved at %1$s</string>
+    <string name="player_markers_cleared">Skip markers cleared</string>
+
+    <!-- S10 Locked mode, frame step, resume prompt, error & ended -->
+    <string name="player_unlock_hint">Press and hold to unlock</string>
+    <string name="player_screen_locked">Screen locked</string>
+    <string name="player_prev_frame">Previous frame</string>
+    <string name="player_next_frame">Next frame</string>
+    <string name="player_pause_to_step">Pause to step frames</string>
+    <string name="player_frame_step_unavailable">Frame stepping is unavailable on this engine</string>
+    <string name="player_ab_loop_badge">A–B loop</string>
+    <string name="player_resume_prompt_title">Resume playback?</string>
+    <string name="player_resume_prompt_body">Continue from %1$s or start over from the beginning.</string>
+    <string name="player_resume_action">Resume</string>
+    <string name="player_start_over">Start over</string>
+    <string name="player_try_other_engine">Try other engine</string>
+    <string name="player_report_problem">Report a problem</string>
+    <string name="player_autoplay_countdown">Playing next in %1$ds</string>
+    <string name="player_cancel">Cancel</string>
+    <string name="player_settings_title">Player settings</string>
+
+    <!-- S11 Player settings sheet tabs -->
+    <string name="sheet_tab_picture">Picture</string>
+    <string name="sheet_tab_aspect">Aspect</string>
+    <string name="sheet_tab_audio">Audio</string>
+    <string name="sheet_tab_subtitles">Subtitles</string>
+    <string name="sheet_tab_playback">Playback</string>
+    <string name="sheet_tab_engine">Engine</string>
+    <string name="sheet_per_file_note">Applies to current file until set as default</string>
+    <string name="sheet_saved_as_default">Saved current picture settings as default</string>
+
+    <!-- S11 Picture tab -->
+    <string name="picture_preset_standard">Standard</string>
+    <string name="picture_preset_vivid">Vivid</string>
+    <string name="picture_preset_cinematic">Cinematic</string>
+    <string name="picture_preset_warm">Warm</string>
+    <string name="picture_preset_cool">Cool</string>
+    <string name="picture_preset_custom">Custom</string>
+    <string name="picture_video_brightness">Video brightness</string>
+    <string name="picture_contrast">Contrast</string>
+    <string name="picture_saturation">Saturation</string>
+    <string name="picture_gamma">Gamma</string>
+    <string name="picture_sharpness">Sharpness</string>
+    <string name="picture_hue">Hue</string>
+    <string name="picture_reset_filter">Reset %1$s</string>
+    <string name="picture_tone_mapping">HDR tone mapping</string>
+    <string name="picture_tone_auto">Auto</string>
+    <string name="picture_tone_gentle">Gentle</string>
+    <string name="picture_tone_strong">Strong</string>
+    <string name="picture_tone_unavailable">Tone mapping is handled automatically by this engine (see File info).</string>
+    <string name="picture_upscaling">Upscaling</string>
+    <string name="picture_upscaling_off">Off</string>
+    <string name="picture_upscaling_auto">Auto</string>
+    <string name="picture_upscaling_sharpen">Sharpen</string>
+    <string name="picture_sharpen_strength">Sharpen strength</string>
+    <string name="picture_motion_smoothing">Motion smoothing</string>
+    <string name="picture_motion_smoothing_unavailable">Not supported on this engine</string>
+    <string name="picture_motion_smoothing_battery">Off in battery saver mode</string>
+    <string name="picture_use_as_default">Use as default</string>
+    <string name="picture_reset_all">Reset all</string>
+
+    <!-- S11 Aspect tab -->
+    <string name="aspect_original">Original</string>
+    <string name="aspect_fit">Fit</string>
+    <string name="aspect_fill">Fill</string>
+    <string name="aspect_stretch">Stretch</string>
+    <string name="aspect_custom">Custom ratio</string>
+    <string name="aspect_custom_width">Width (1–99)</string>
+    <string name="aspect_custom_height">Height (1–99)</string>
+    <string name="aspect_custom_apply">Apply</string>
+    <string name="aspect_custom_error">Enter whole numbers from 1 to 99</string>
+    <string name="aspect_crop">Crop</string>
+    <string name="aspect_crop_none">None</string>
+    <string name="aspect_zoom_label">Zoom (1x to 4x): %1$.2fx</string>
+    <string name="aspect_reset_transforms">Reset transforms</string>
+    <string name="aspect_rotate_left">Rotate -90°</string>
+    <string name="aspect_rotate_right">Rotate +90°</string>
+    <string name="aspect_rotation_value">Rotation: %1$d°</string>
+    <string name="aspect_flip_h">Flip horizontal</string>
+    <string name="aspect_flip_v">Flip vertical</string>
+
+    <!-- S11 Audio tab -->
+    <string name="audio_tracks_title">Audio tracks</string>
+    <string name="audio_no_tracks">No audio</string>
+    <string name="audio_volume_boost">Volume: %1$d%%</string>
+    <string name="audio_may_distort">(may distort above 100%)</string>
+    <string name="audio_keep_boost">Keep boost across sessions</string>
+    <string name="audio_loudness_norm">Loudness normalization</string>
+    <string name="audio_delay">Audio delay</string>
+    <string name="audio_delay_ms">%1$+d ms</string>
+    <string name="audio_delay_minus">-50</string>
+    <string name="audio_delay_plus">+50</string>
+    <string name="audio_delay_decrease">Decrease audio delay by 50 ms</string>
+    <string name="audio_delay_increase">Increase audio delay by 50 ms</string>
+
+    <!-- S11 Subtitles tab -->
+    <string name="subs_tracks_title">Subtitle tracks</string>
+    <string name="subs_off">Off</string>
+    <string name="subs_default_badge">Default</string>
+    <string name="subs_forced_badge">Forced</string>
+    <string name="subs_image_unsupported">Image subtitles are not supported in MediaFlow</string>
+    <string name="subs_load_file">Load subtitle file</string>
+    <string name="subs_forced_toggle">Always show forced subtitles</string>
+    <string name="subs_delay">Subtitle delay</string>
+    <string name="subs_delay_decrease">Decrease subtitle delay by 50 ms</string>
+    <string name="subs_delay_increase">Increase subtitle delay by 50 ms</string>
+    <string name="subs_encoding">Text encoding</string>
+    <string name="subs_encoding_auto">Auto</string>
+    <string name="subs_styling">Subtitle styling</string>
+    <string name="subs_override_ass">Override ASS/SSA with my style</string>
+    <string name="subs_font">Font</string>
+    <string name="subs_font_sans">Sans</string>
+    <string name="subs_font_serif">Serif</string>
+    <string name="subs_font_mono">Mono</string>
+    <string name="subs_font_rounded">Rounded</string>
+    <string name="subs_size">Text size: %1$d sp</string>
+    <string name="subs_text_color">Text color</string>
+    <string name="subs_outline_color">Outline color</string>
+    <string name="subs_outline_width">Outline width: %1$d dp</string>
+    <string name="subs_shadow">Drop shadow</string>
+    <string name="subs_bg_opacity">Background opacity: %1$d%%</string>
+    <string name="subs_vertical_pos">Vertical position: %1$d%%</string>
+    <string name="subs_reset_style">Reset styling</string>
+
+    <!-- S11 Playback tab -->
+    <string name="playback_speed_range">Speed (0.25x to 4.0x)</string>
+    <string name="playback_speed_above_2_disabled">Pitch preservation unavailable above 2.0x on this engine</string>
+    <string name="playback_ab_title">A–B repeat</string>
+    <string name="playback_set_a">Set A</string>
+    <string name="playback_set_b">Set B</string>
+    <string name="playback_clear_ab">Clear</string>
+    <string name="playback_repeat_ab">Repeat A–B</string>
+    <string name="playback_set_b_first">Set points A and B first</string>
+    <string name="playback_frame_step_title">Frame step</string>
+    <string name="playback_sleep_timer_label">Sleep timer</string>
+    <string name="playback_sleep_off">Off</string>
+    <string name="playback_skip_amount">Double-tap skip amount</string>
+
+    <!-- S11 Engine tab -->
+    <string name="engine_libvlc">libVLC</string>
+    <string name="engine_libvlc_desc">Default engine with broad container and network support</string>
+    <string name="engine_libmpv">libmpv</string>
+    <string name="engine_libmpv_desc">Alternative engine with precision shaders and ASS styling</string>
+    <string name="engine_recommended">Recommended</string>
+    <string name="engine_active_badge">Active</string>
+    <string name="engine_resume_note">Playback resumes at the same position.</string>
+    <string name="engine_switched_to">Switched to %1$s</string>
+
+    <!-- S12 Queue sheet -->
+    <string name="queue_title">Up next</string>
+    <string name="queue_count_single">1 video</string>
+    <string name="queue_count_plural">%1$d videos</string>
+    <string name="queue_clear">Clear queue</string>
+    <string name="queue_shuffle">Shuffle</string>
+    <string name="queue_repeat_off">Repeat off</string>
+    <string name="queue_repeat_one">Repeat one</string>
+    <string name="queue_repeat_all">Repeat all</string>
+    <string name="queue_add_videos">Add videos</string>
+    <string name="queue_now_playing">Now playing</string>
+    <string name="queue_remove_item">Remove %1$s</string>
+    <string name="queue_move_up">Move %1$s up</string>
+    <string name="queue_move_down">Move %1$s down</string>
+    <string name="queue_drag_handle">Reorder %1$s</string>
+    <string name="queue_empty">Nothing queued. Add videos to play next.</string>
+    <string name="queue_picker_title">Add to queue</string>
+    <string name="queue_play_next">Play next</string>
+    <string name="queue_append">Add to end</string>
+
+    <!-- S13 Chapters sheet -->
+    <string name="chapters_title">Chapters</string>
+    <string name="chapters_default_name">Chapter %1$d</string>
+    <string name="chapters_empty">This file has no chapters.</string>
+    <string name="chapters_add_bookmark_instead">Add bookmark instead</string>
+
+    <!-- S19 Sleep timer dialog -->
+    <string name="sleep_timer_title">Sleep timer</string>
+    <string name="sleep_timer_left">%1$s left</string>
+    <string name="sleep_timer_end_of_video">End of video</string>
+    <string name="sleep_timer_minutes_preset">%1$d min</string>
+    <string name="sleep_timer_custom_hint">Custom minutes (1–720)</string>
+    <string name="sleep_timer_set">Set</string>
+    <string name="sleep_timer_invalid">Enter a number from 1 to 720.</string>
+    <string name="sleep_timer_clamped">Clamped to valid range (1 to 720 minutes).</string>
+    <string name="sleep_timer_fade_out">Fade out at the end</string>
+    <string name="sleep_timer_cancel">Cancel timer</string>
+
+    <!-- S20 Screenshot snackbar -->
+    <string name="screenshot_saved">Screenshot saved</string>
+    <string name="screenshot_saved_as_sdr">Saved as SDR</string>
+    <string name="screenshot_open">Open</string>
+    <string name="screenshot_share">Share</string>
+    <string name="screenshot_error_storage_full">Not enough storage for a screenshot.</string>
+    <string name="screenshot_error_generic">Screenshot could not be saved. Try again.</string>
+    <string name="screenshot_disabled_reason">Snapshot is not supported by this engine</string>
+</resources>

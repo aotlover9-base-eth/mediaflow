@@ -1,35 +1,59 @@
 package com.mediaflow.app.player.engine.libvlc
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.media.MediaCodecList
+import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.view.PixelCopy
 import android.view.Surface
 import android.view.SurfaceView
 import com.mediaflow.app.core.common.AppError
+import com.mediaflow.app.core.common.AppResult
 import com.mediaflow.app.core.common.DispatcherProvider
 import com.mediaflow.app.core.logging.LocalLog
 import com.mediaflow.app.data.prefs.HwDecodeMode
+import com.mediaflow.app.player.engine.ChapterInfo
+import com.mediaflow.app.player.engine.EngineCapabilities
 import com.mediaflow.app.player.engine.EngineEvent
 import com.mediaflow.app.player.engine.EngineOpenOptions
 import com.mediaflow.app.player.engine.EngineSource
 import com.mediaflow.app.player.engine.EngineType
 import com.mediaflow.app.player.engine.MediaTrackInfo
 import com.mediaflow.app.player.engine.PlaybackEngine
+import com.mediaflow.app.player.picture.AspectMode
+import com.mediaflow.app.player.picture.AspectRatioMath
+import com.mediaflow.app.player.picture.ColorMatrixMode
+import com.mediaflow.app.player.picture.ColorRange
+import com.mediaflow.app.player.picture.FilterSettings
+import com.mediaflow.app.player.picture.ToneMappingConfig
+import com.mediaflow.app.player.picture.UpscalingConfig
+import com.mediaflow.app.player.picture.VideoTransformState
+import com.mediaflow.app.player.subtitles.SubtitleEncodingOption
+import com.mediaflow.app.player.subtitles.SubtitleFinder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer
 import org.videolan.libvlc.interfaces.IMedia
 import org.videolan.libvlc.interfaces.IVLCVout
+import java.io.File
 import java.io.FileNotFoundException
+import java.io.FileOutputStream
 import java.lang.ref.WeakReference
 import javax.inject.Inject
+import kotlin.coroutines.resume
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /**
  * libVLC-backed PlaybackEngine implementation.
@@ -42,6 +66,23 @@ class LibVlcEngine @Inject constructor(
 
     override val engineType: EngineType = EngineType.LIBVLC
 
+    override val capabilities: EngineCapabilities = EngineCapabilities(
+        maxPitchKeptRate = 4.0f,
+        supportsFrameStep = true,
+        supportsNativeFrameStep = false,
+        supportsSnapshot = true,
+        supportsMotionSmoothing = false,
+        supportsSharpen = true,
+        supportsToneMapping = false,
+        supportsLiveFilters = false,
+        supportsRotationAndFlip = false,
+        supportsSubtitleDelay = true,
+        supportsAudioDelay = true,
+        supportsExternalSubtitles = true,
+        supportsSubtitleStyling = false,
+        supportsLoudnessNormalization = true,
+    )
+
     private val _events = MutableSharedFlow<EngineEvent>(
         replay = 0,
         extraBufferCapacity = 64,
@@ -51,20 +92,28 @@ class LibVlcEngine @Inject constructor(
 
     private var libVlc: LibVLC? = null
     private var mediaPlayer: MediaPlayer? = null
+    private var equalizer: MediaPlayer.Equalizer? = null
     private var currentPfd: ParcelFileDescriptor? = null
     private var surfaceRef: WeakReference<SurfaceView>? = null
     private var hasOpenedCurrentSource = false
     private var currentFps = 0f
+    private var currentWidth = 0
+    private var currentHeight = 0
+    private var lastSubtitleEncoding = SubtitleEncodingOption.AUTO
+    private var lastFilterOptions = FilterSettings()
 
-    private fun ensurePlayer() {
+    private fun ensurePlayer(options: EngineOpenOptions? = null) {
         if (mediaPlayer != null && libVlc != null) return
-        val options = arrayListOf(
+        val vlcArgs = arrayListOf(
             "--no-drop-late-frames",
             "--no-skip-frames",
             "--audio-time-stretch",
             "--aout=audiotrack",
         )
-        val vlc = LibVLC(context, options)
+        options?.let { opts ->
+            vlcArgs.add("--subsdec-encoding=${opts.subtitleEncoding.mpvCodepage.uppercase()}")
+        }
+        val vlc = LibVLC(context, vlcArgs)
         val mp = MediaPlayer(vlc)
         mp.setEventListener { event -> handleVlcEvent(event) }
         libVlc = vlc
@@ -119,12 +168,16 @@ class LibVlcEngine @Inject constructor(
     override suspend fun open(source: EngineSource, options: EngineOpenOptions) {
         withContext(dispatchers.main) {
             try {
-                ensurePlayer()
+                lastSubtitleEncoding = options.subtitleEncoding
+                lastFilterOptions = options.filters
+                ensurePlayer(options)
                 val vlc = libVlc ?: return@withContext
                 val mp = mediaPlayer ?: return@withContext
 
                 hasOpenedCurrentSource = false
                 currentFps = 0f
+                currentWidth = 0
+                currentHeight = 0
                 mp.stop()
                 closePfd()
 
@@ -145,12 +198,18 @@ class LibVlcEngine @Inject constructor(
                     HwDecodeMode.SOFTWARE -> media.setHWDecoderEnabled(false, false)
                 }
 
+                applyMediaOptions(media, options)
+
                 mp.media = media
                 media.release()
 
                 surfaceRef?.get()?.let { attachSurface(it) }
                 mp.rate = options.speed.coerceIn(0.25f, 4.0f)
                 mp.volume = options.volumePercent.coerceIn(0, 200)
+                setAudioDelay(options.audioDelayMs)
+                setSubtitleDelay(options.subtitleDelayMs)
+                setAspect(options.transform)
+                setLoudnessNormalization(options.loudnessNormalization)
                 mp.play()
             } catch (fnf: FileNotFoundException) {
                 LocalLog.w("LibVlcEngine", "File not found: ${source.uri}", fnf)
@@ -162,6 +221,37 @@ class LibVlcEngine @Inject constructor(
                 LocalLog.e("LibVlcEngine", "Failed opening media in libVLC", t)
                 _events.tryEmit(EngineEvent.Error(AppError.Unknown(t.message)))
             }
+        }
+    }
+
+    private fun applyMediaOptions(media: Media, options: EngineOpenOptions) {
+        val filters = options.filters
+        val activeFilters = mutableListOf<String>()
+        if (!filters.isNeutral) {
+            activeFilters.add("adjust")
+            media.addOption(":brightness=${filters.toUnitScale(filters.brightness, 0f, 2f)}")
+            media.addOption(":contrast=${filters.toUnitScale(filters.contrast, 0f, 2f)}")
+            media.addOption(":saturation=${filters.toUnitScale(filters.saturation, 0f, 3f)}")
+            media.addOption(":gamma=${filters.gammaScale()}")
+            media.addOption(":hue=${filters.vlcHueDegrees().toInt()}")
+        }
+        val sharpenVal = if (options.upscaling.mode == com.mediaflow.app.data.prefs.UpscalingMode.SHARPEN) {
+            options.upscaling.clampedStrength / 100f
+        } else {
+            filters.sharpnessNormalized()
+        }
+        if (sharpenVal > 0f) {
+            activeFilters.add("sharpen")
+            media.addOption(":sharpen-sigma=${(sharpenVal * 2f).coerceIn(0f, 2f)}")
+        }
+        if (activeFilters.isNotEmpty()) {
+            media.addOption(":video-filter=${activeFilters.joinToString(":")}")
+        }
+        if (options.loudnessNormalization) {
+            media.addOption(":audio-filter=normvol")
+        }
+        if (options.subtitleEncoding != SubtitleEncodingOption.AUTO) {
+            media.addOption(":subsdec-encoding=${options.subtitleEncoding.charsetName}")
         }
     }
 
@@ -187,6 +277,8 @@ class LibVlcEngine @Inject constructor(
     override fun release() {
         detachSurface()
         runCatching { mediaPlayer?.setEventListener(null) }
+        runCatching { mediaPlayer?.setEqualizer(null) }
+        equalizer = null
         runCatching { mediaPlayer?.stop() }
         runCatching { mediaPlayer?.release() }
         runCatching { libVlc?.release() }
@@ -199,7 +291,7 @@ class LibVlcEngine @Inject constructor(
         val mp = mediaPlayer ?: return
         runCatching {
             val clamped = positionMs.coerceAtLeast(0L)
-            mp.time = clamped
+            mp.setTime(clamped, false)
         }
     }
 
@@ -216,6 +308,194 @@ class LibVlcEngine @Inject constructor(
         val mp = mediaPlayer ?: return
         runCatching {
             mp.volume = volumePercent.coerceIn(0, 200)
+        }
+    }
+
+    override fun setAudioTrack(trackId: Int) {
+        val mp = mediaPlayer ?: return
+        runCatching {
+            mp.audioTrack = trackId
+            emitTracks(mp)
+        }
+    }
+
+    override fun setSubtitleTrack(trackId: Int) {
+        val mp = mediaPlayer ?: return
+        runCatching {
+            mp.spuTrack = trackId
+            emitTracks(mp)
+        }
+    }
+
+    override fun addExternalSubtitle(uri: Uri, encoding: SubtitleEncodingOption): Boolean {
+        val mp = mediaPlayer ?: return false
+        lastSubtitleEncoding = encoding
+        return runCatching {
+            val added = mp.addSlave(IMedia.Slave.Type.Subtitle, uri, true)
+            if (added) emitTracks(mp)
+            added
+        }.getOrDefault(false)
+    }
+
+    override fun setSubtitleEncoding(encoding: SubtitleEncodingOption) {
+        lastSubtitleEncoding = encoding
+    }
+
+    override fun setSubtitleDelay(delayMs: Long) {
+        val mp = mediaPlayer ?: return
+        runCatching {
+            mp.spuDelay = delayMs.coerceIn(-60_000L, 60_000L) * 1000L
+        }
+    }
+
+    override fun setAudioDelay(delayMs: Long) {
+        val mp = mediaPlayer ?: return
+        runCatching {
+            mp.audioDelay = delayMs.coerceIn(-5_000L, 5_000L) * 1000L
+        }
+    }
+
+    override fun setAspect(transform: VideoTransformState) {
+        val mp = mediaPlayer ?: return
+        runCatching {
+            val aspectStr = AspectRatioMath.toEngineAspectString(transform)
+            mp.aspectRatio = aspectStr
+            mp.videoScale = when (transform.aspectMode) {
+                AspectMode.FIT -> MediaPlayer.ScaleType.SURFACE_FIT_SCREEN
+                AspectMode.FILL -> MediaPlayer.ScaleType.SURFACE_FILL
+                AspectMode.STRETCH -> MediaPlayer.ScaleType.SURFACE_FILL
+                AspectMode.ORIGINAL -> MediaPlayer.ScaleType.SURFACE_BEST_FIT
+                else -> MediaPlayer.ScaleType.SURFACE_BEST_FIT
+            }
+        }
+    }
+
+    override fun setCrop(transform: VideoTransformState) {
+        setAspect(transform)
+    }
+
+    override fun setFilters(filters: FilterSettings) {
+        lastFilterOptions = filters
+    }
+
+    override fun setToneMapping(config: ToneMappingConfig) {
+        // libVLC handles HDR-to-SDR automatically without runtime tone-mapping curve selection.
+    }
+
+    override fun setColorMatrixOverride(matrix: ColorMatrixMode, range: ColorRange) {
+        // libVLC does not support runtime colormatrix property swaps without reopening.
+    }
+
+    override fun setUpscaling(config: UpscalingConfig) {
+        // Applied on open via Media options.
+    }
+
+    override fun setLoudnessNormalization(enabled: Boolean) {
+        val mp = mediaPlayer ?: return
+        runCatching {
+            if (enabled) {
+                val eq = equalizer ?: MediaPlayer.Equalizer.create().also { equalizer = it }
+                eq.preAmp = 4.0f
+                mp.setEqualizer(eq)
+            } else {
+                mp.setEqualizer(null)
+            }
+        }
+    }
+
+    override fun selectChapter(chapterIndex: Int) {
+        val mp = mediaPlayer ?: return
+        runCatching {
+            if (chapterIndex >= 0) {
+                mp.chapter = chapterIndex
+            }
+        }
+    }
+
+    override fun frameStep(forward: Boolean): Boolean {
+        val mp = mediaPlayer ?: return false
+        if (mp.isPlaying) return false
+        return runCatching {
+            val stepMs = if (currentFps > 0f) (1000f / currentFps).roundToLong().coerceAtLeast(16L) else 33L
+            val delta = if (forward) stepMs else -stepMs
+            val duration = mp.length.coerceAtLeast(0L)
+            val target = if (duration > 0L) {
+                (mp.time + delta).coerceIn(0L, duration)
+            } else {
+                (mp.time + delta).coerceAtLeast(0L)
+            }
+            mp.setTime(target, false)
+            _events.tryEmit(EngineEvent.PositionChanged(target, duration))
+            true
+        }.getOrDefault(false)
+    }
+
+    override suspend fun takeSnapshot(outputFile: File): AppResult<File> {
+        val surfaceView = surfaceRef?.get()
+            ?: return AppResult.Failure(AppError.Unsupported("No active video surface"))
+        val surface = surfaceView.holder.surface
+        if (surface == null || !surface.isValid) {
+            return AppResult.Failure(AppError.Unsupported("Video surface is not ready"))
+        }
+
+        val targetW = when {
+            currentWidth > 0 && currentHeight > 0 -> currentWidth.coerceAtMost(3840)
+            surfaceView.width > 0 -> surfaceView.width
+            else -> 1280
+        }
+        val targetH = when {
+            currentWidth > 0 && currentHeight > 0 -> {
+                val scale = targetW.toFloat() / currentWidth.toFloat()
+                (currentHeight * scale).roundToInt().coerceAtLeast(1)
+            }
+            surfaceView.height > 0 -> surfaceView.height
+            else -> 720
+        }
+
+        val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+        val copyResult = suspendCancellableCoroutine { cont ->
+            val handler = Handler(Looper.getMainLooper())
+            runCatching {
+                PixelCopy.request(
+                    surface,
+                    bitmap,
+                    { resultCode ->
+                        if (cont.isActive) cont.resume(resultCode)
+                    },
+                    handler,
+                )
+            }.onFailure {
+                if (cont.isActive) cont.resume(PixelCopy.ERROR_UNKNOWN)
+            }
+        }
+
+        if (copyResult != PixelCopy.SUCCESS) {
+            bitmap.recycle()
+            return AppResult.Failure(AppError.Unknown("Snapshot capture failed ($copyResult)"))
+        }
+
+        return withContext(dispatchers.io) {
+            try {
+                outputFile.parentFile?.mkdirs()
+                val format = if (outputFile.extension.equals("jpg", true) || outputFile.extension.equals("jpeg", true)) {
+                    Bitmap.CompressFormat.JPEG
+                } else {
+                    Bitmap.CompressFormat.PNG
+                }
+                FileOutputStream(outputFile).use { out ->
+                    bitmap.compress(format, 95, out)
+                }
+                AppResult.Success(outputFile)
+            } catch (t: Throwable) {
+                val msg = t.message.orEmpty()
+                if (msg.contains("ENOSPC", ignoreCase = true) || msg.contains("No space", ignoreCase = true)) {
+                    AppResult.Failure(AppError.StorageFull(msg))
+                } else {
+                    AppResult.Failure(AppError.Unknown(msg))
+                }
+            } finally {
+                bitmap.recycle()
+            }
         }
     }
 
@@ -275,7 +555,10 @@ class LibVlcEngine @Inject constructor(
                 _events.tryEmit(EngineEvent.Error(AppError.Corrupt("Playback failed in libVLC")))
             }
 
-            MediaPlayer.Event.ESAdded -> {
+            MediaPlayer.Event.ESAdded,
+            MediaPlayer.Event.ESDeleted,
+            MediaPlayer.Event.ESSelected,
+            -> {
                 emitTracks(mp)
             }
         }
@@ -286,6 +569,8 @@ class LibVlcEngine @Inject constructor(
         val videoTrack = mp.currentVideoTrack
         val width = videoTrack?.width ?: 0
         val height = videoTrack?.height ?: 0
+        currentWidth = width
+        currentHeight = height
         val fps = if (videoTrack != null && videoTrack.frameRateDen > 0) {
             videoTrack.frameRateNum.toFloat() / videoTrack.frameRateDen.toFloat()
         } else {
@@ -296,7 +581,10 @@ class LibVlcEngine @Inject constructor(
             if (fps > 0f) applySurfaceFrameRate(view, fps)
         }
 
-        val audioTrack = mp.audioTracks?.firstOrNull { it.id == mp.audioTrack }
+        val audioDesc = mp.audioTracks?.firstOrNull { it.id == mp.audioTrack }
+        val media = mp.media
+        val audioMeta = findTrackMeta(media, IMedia.Track.Type.Audio, mp.audioTrack)
+
         _events.tryEmit(
             EngineEvent.Opened(
                 durationMs = mp.length.coerceAtLeast(0L),
@@ -304,37 +592,76 @@ class LibVlcEngine @Inject constructor(
                 height = height,
                 frameRate = fps,
                 videoCodec = videoTrack?.codec.orEmpty(),
-                audioCodec = audioTrack?.name.orEmpty(),
-                hdrType = detectHdrType(mp.media),
+                audioCodec = audioMeta?.codec?.takeIf { it.isNotBlank() } ?: audioDesc?.name.orEmpty(),
+                hdrType = detectHdrType(media),
+                bitrate = videoTrack?.bitrate?.toLong() ?: 0L,
+                sarNum = videoTrack?.sarNum?.takeIf { it > 0 } ?: 1,
+                sarDen = videoTrack?.sarDen?.takeIf { it > 0 } ?: 1,
             ),
         )
         emitTracks(mp)
+        emitChapters(mp)
     }
 
     private fun emitTracks(mp: MediaPlayer) {
+        val media = mp.media
         val currentAudio = mp.audioTrack
         val audio = mp.audioTracks?.map { track ->
+            val meta = findTrackMeta(media, IMedia.Track.Type.Audio, track.id) as? IMedia.AudioTrack
             MediaTrackInfo(
                 id = track.id,
                 name = track.name ?: "Track ${track.id}",
-                language = "",
-                codec = "",
+                language = meta?.language.orEmpty(),
+                codec = meta?.codec.orEmpty(),
                 isSelected = track.id == currentAudio,
+                channels = meta?.channels ?: 0,
             )
         }.orEmpty()
 
         val currentSub = mp.spuTrack
         val subs = mp.spuTracks?.map { track ->
+            val meta = findTrackMeta(media, IMedia.Track.Type.Text, track.id) as? IMedia.SubtitleTrack
+            val codec = meta?.codec.orEmpty()
+            val name = track.name ?: "Track ${track.id}"
+            val isImage = SubtitleFinder.isImageSubtitleCodec(codec) || SubtitleFinder.isImageSubtitleCodec(name)
             MediaTrackInfo(
                 id = track.id,
-                name = track.name ?: "Track ${track.id}",
-                language = "",
-                codec = "",
+                name = name,
+                language = meta?.language.orEmpty(),
+                codec = codec,
                 isSelected = track.id == currentSub,
+                isForced = name.contains("forced", ignoreCase = true),
+                isImageSubtitle = isImage,
+                format = codec,
             )
         }.orEmpty()
 
         _events.tryEmit(EngineEvent.TracksChanged(audioTracks = audio, subtitleTracks = subs))
+    }
+
+    private fun emitChapters(mp: MediaPlayer) {
+        val raw = runCatching { mp.getChapters(-1) }.getOrNull() ?: return
+        val chapters = raw.mapIndexed { index, chapter ->
+            ChapterInfo(
+                index = index,
+                title = chapter.name?.takeIf { it.isNotBlank() } ?: "Chapter ${index + 1}",
+                startMs = chapter.timeOffset.coerceAtLeast(0L),
+                endMs = (chapter.timeOffset + chapter.duration).coerceAtLeast(0L),
+            )
+        }
+        _events.tryEmit(EngineEvent.ChaptersChanged(chapters))
+    }
+
+    private fun findTrackMeta(media: IMedia?, type: Int, id: Int): IMedia.Track? {
+        if (media == null) return null
+        return runCatching {
+            val count = media.trackCount
+            for (i in 0 until count) {
+                val track = media.getTrack(i)
+                if (track.type == type && track.id == id) return@runCatching track
+            }
+            null
+        }.getOrNull()
     }
 
     private fun detectHdrType(media: IMedia?): String {

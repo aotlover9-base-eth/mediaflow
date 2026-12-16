@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Engine switching & capabilities -->
+    <string name="engine_switched_libvlc">Switched to libVLC</string>
+    <string name="engine_switched_libmpv">Switched to libmpv</string>
+    <string name="capability_speed_no_pitch">Speeds above 2.0x are unavailable on this engine</string>
+    <string name="capability_frame_step_unavailable">Frame stepping is unavailable on this engine</string>
+    <string name="capability_frame_step_pause_required">Pause to step frames</string>
+    <string name="capability_snapshot_unavailable">Snapshot is unavailable on this engine</string>
+    <string name="capability_motion_smoothing_unavailable">Motion smoothing is unavailable</string>
+    <string name="capability_motion_smoothing_battery">Motion smoothing is turned off in battery saver mode</string>
+    <string name="capability_tone_mapping_unavailable">Tone mapping selection is unavailable on this engine</string>
+
+    <!-- Picture, color & aspect -->
+    <string name="color_matrix_assumed_709">Missing color metadata — assumed BT.709 (HD)</string>
+    <string name="color_matrix_assumed_601">Missing color metadata — assumed BT.601 (SD)</string>
+    <string name="color_matrix_from_stream">From stream metadata</string>
+    <string name="color_matrix_user_override">Manual override for this file</string>
+
+    <!-- Playback controls: A-B, Sleep timer, Screenshot, Live, Audio/Subs -->
+    <string name="ab_loop_set_b_first">Set point B first</string>
+    <string name="screenshot_saved_sdr">Saved as SDR</string>
+    <string name="screenshot_storage_full">Not enough storage for a screenshot.</string>
+    <string name="screenshot_save_failed">Screenshot could not be saved. Try again.</string>
+    <string name="player_live_unavailable">Not available for live streams</string>
+    <string name="player_no_audio">No audio</string>
+    <string name="player_image_subtitles_unsupported">Image subtitles are not supported in MediaFlow</string>
+    <string name="player_subtitle_read_error">Subtitle file could not be read.</string>
+    <string name="player_subtitle_not_found">Subtitle file not found</string>
+    <string name="player_frame_drops_note">Frame drops detected at high playback speed</string>
+
+    <!-- PiP actions -->
+    <string name="pip_action_previous">Previous</string>
+    <string name="pip_action_play">Play</string>
+    <string name="pip_action_pause">Pause</string>
+    <string name="pip_action_next">Next</string>
+</resources>

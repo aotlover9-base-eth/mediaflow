@@ -9,13 +9,16 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,12 +29,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -50,8 +58,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,10 +78,13 @@ import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 import com.mediaflow.app.core.permissions.MediaPermissionState
 import com.mediaflow.app.core.permissions.PermissionHelper
 import com.mediaflow.app.data.library.VideoLibraryItem
+import com.mediaflow.app.feature.fileinfo.VideoInfoSheet
 import com.mediaflow.app.feature.permissions.MediaPermissionBanner
+import com.mediaflow.app.feature.videos.VideoFilter
 
 /**
- * S04 Home screen route matching Stitch 04-home with Continue Watching, Recently Added, and S03.
+ * S04 Home screen route matching Stitch 04-home with Continue Watching, Recently Added,
+ * Favorites row, Playlists & History shortcuts, and S03 permission banner.
  */
 @Composable
 fun HomeRoute(
@@ -81,6 +92,11 @@ fun HomeRoute(
     onOpenPlayer: () -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onNavigateToVideosFilter: (VideoFilter) -> Unit = { onNavigateToVideosSearch() },
+    onNavigateToFolders: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onOpenPlaylists: () -> Unit = {},
+    onOpenHistory: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -101,6 +117,11 @@ fun HomeRoute(
         viewModel.effects.collect { effect ->
             when (effect) {
                 HomeEffect.NavigateToVideosSearch -> onNavigateToVideosSearch()
+                is HomeEffect.NavigateToVideosFilter -> onNavigateToVideosFilter(effect.filter)
+                HomeEffect.NavigateToFolders -> onNavigateToFolders()
+                HomeEffect.OpenSettings -> onOpenSettings()
+                HomeEffect.OpenPlaylists -> onOpenPlaylists()
+                HomeEffect.OpenHistory -> onOpenHistory()
                 HomeEffect.OpenPlayer -> onOpenPlayer()
                 is HomeEffect.ShowMessage -> onShowMessage(context.getString(effect.messageRes))
             }
@@ -133,6 +154,17 @@ fun HomeRoute(
         onEvent = viewModel::onEvent,
         modifier = modifier,
     )
+
+    state.infoTarget?.let { target ->
+        VideoInfoSheet(
+            mediaId = target.id,
+            fallbackUri = target.sourceUri,
+            fallbackTitle = target.displayName,
+            fallbackMime = target.mimeType,
+            onDismiss = { viewModel.onEvent(HomeEvent.DismissInfo) },
+            onShowMessage = onShowMessage,
+        )
+    }
 }
 
 @Composable
@@ -198,6 +230,19 @@ fun HomeScreen(
                     Icon(
                         imageVector = Icons.Rounded.Search,
                         contentDescription = stringResource(R.string.cd_search),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                IconButton(
+                    onClick = { onEvent(HomeEvent.HistoryClicked) },
+                    modifier = Modifier.defaultMinSize(
+                        minWidth = spacing.touchMin,
+                        minHeight = spacing.touchMin,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.History,
+                        contentDescription = stringResource(R.string.home_history_shortcut),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
@@ -273,11 +318,25 @@ fun HomeScreen(
                                 modifier = Modifier.padding(spacing.md),
                                 verticalArrangement = Arrangement.spacedBy(spacing.md),
                             ) {
-                                Text(
-                                    text = stringResource(R.string.home_continue_watching),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.home_continue_watching),
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            R.string.home_continue_count,
+                                            state.totalContinueCount,
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(spacing.sm),
@@ -285,12 +344,21 @@ fun HomeScreen(
                                     state.continueWatching.take(2).forEach { item ->
                                         ContinueCard(
                                             item = item,
+                                            isFavorite = item.id in state.favoriteIds,
                                             loadThumbnail = loadThumbnail,
                                             onClick = {
                                                 onEvent(HomeEvent.OpenVideo(item, state.continueWatching))
                                             },
+                                            onAddToQueue = { onEvent(HomeEvent.AddToQueue(item)) },
+                                            onToggleFavorite = { onEvent(HomeEvent.ToggleFavorite(item)) },
+                                            onOpenInfo = { onEvent(HomeEvent.OpenInfo(item)) },
+                                            onHideFromContinue = { onEvent(HomeEvent.HideFromContinue(item)) },
+                                            onMarkWatched = { onEvent(HomeEvent.MarkAsWatched(item)) },
                                             modifier = Modifier.weight(1f),
                                         )
+                                    }
+                                    if (state.continueWatching.size == 1) {
+                                        Spacer(modifier = Modifier.weight(1f))
                                     }
                                 }
                             }
@@ -314,7 +382,7 @@ fun HomeScreen(
                                     color = MaterialTheme.colorScheme.secondaryContainer,
                                     modifier = Modifier
                                         .clip(CircleShape)
-                                        .clickable { onEvent(HomeEvent.SearchClicked) },
+                                        .clickable { onEvent(HomeEvent.SeeAllClicked(VideoFilter.ALL)) },
                                 ) {
                                     Text(
                                         text = stringResource(R.string.home_see_all),
@@ -336,10 +404,101 @@ fun HomeScreen(
                                     pair.forEach { item ->
                                         RecentVideoCard(
                                             item = item,
+                                            isFavorite = item.id in state.favoriteIds,
                                             loadThumbnail = loadThumbnail,
                                             onClick = {
                                                 onEvent(HomeEvent.OpenVideo(item, state.recentlyAdded))
                                             },
+                                            onAddToQueue = { onEvent(HomeEvent.AddToQueue(item)) },
+                                            onToggleFavorite = { onEvent(HomeEvent.ToggleFavorite(item)) },
+                                            onOpenInfo = { onEvent(HomeEvent.OpenInfo(item)) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    if (pair.size == 1) {
+                                        Box(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Favorites row & Playlists shortcut matching Stitch 04-home.
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home_favorites),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                                if (state.favorites.isNotEmpty()) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .clickable { onEvent(HomeEvent.SeeAllClicked(VideoFilter.FAVORITES)) },
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.home_see_all),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.padding(
+                                                horizontal = spacing.md,
+                                                vertical = spacing.sm,
+                                            ),
+                                        )
+                                    }
+                                }
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = spacing.touchMin)
+                                        .clip(CircleShape)
+                                        .clickable { onEvent(HomeEvent.PlaylistsClicked) },
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(
+                                            horizontal = spacing.md,
+                                            vertical = spacing.sm,
+                                        ),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.home_playlists_shortcut),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (state.favorites.isNotEmpty()) {
+                            state.favorites.chunked(2).forEach { pair ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                                ) {
+                                    pair.forEach { item ->
+                                        FavoriteCompactCard(
+                                            item = item,
+                                            onClick = { onEvent(HomeEvent.OpenVideo(item, state.favorites)) },
+                                            onAddToQueue = { onEvent(HomeEvent.AddToQueue(item)) },
+                                            onToggleFavorite = { onEvent(HomeEvent.ToggleFavorite(item)) },
+                                            onOpenInfo = { onEvent(HomeEvent.OpenInfo(item)) },
                                             modifier = Modifier.weight(1f),
                                         )
                                     }
@@ -369,17 +528,26 @@ fun HomeScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ContinueCard(
     item: VideoLibraryItem,
+    isFavorite: Boolean,
     loadThumbnail: suspend (VideoLibraryItem) -> Bitmap?,
     onClick: () -> Unit,
+    onAddToQueue: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onOpenInfo: () -> Unit,
+    onHideFromContinue: () -> Unit,
+    onMarkWatched: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
     val bitmap by produceState<Bitmap?>(initialValue = null, item.id) {
         value = loadThumbnail(item)
     }
+    var menuExpanded by remember { mutableStateOf(false) }
+
     val progress = if (item.durationMs > 0L) {
         (item.resumePositionMs.toFloat() / item.durationMs.toFloat()).coerceIn(0f, 1f)
     } else {
@@ -387,131 +555,325 @@ private fun ContinueCard(
     }
     val minutesLeft = ((item.durationMs - item.resumePositionMs).coerceAtLeast(0L) / 60_000L).toInt()
 
-    Surface(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-    ) {
-        Column(
-            modifier = Modifier.padding(spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    Box(modifier = modifier) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = { menuExpanded = true },
+                ),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(92.dp)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.surfaceContainer),
-                contentAlignment = Alignment.Center,
+            Column(
+                modifier = Modifier.padding(spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
-                if (bitmap != null) {
-                    Image(
-                        bitmap = bitmap!!.asImageBitmap(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
+                        .fillMaxWidth()
+                        .height(92.dp)
+                        .clip(MaterialTheme.shapes.small)
+                        .background(MaterialTheme.colorScheme.surfaceContainer),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                    if (bitmap != null) {
+                        Image(
+                            bitmap = bitmap!!.asImageBitmap(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth(),
                     )
                 }
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth(),
+                Text(
+                    text = item.displayName,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(R.string.home_minutes_left, minutesLeft),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(
-                text = item.displayName,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        }
+
+        DropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { menuExpanded = false },
+        ) {
+            DropdownMenuItem(
+                text = { Text(text = stringResource(R.string.videos_action_play)) },
+                onClick = {
+                    menuExpanded = false
+                    onClick()
+                },
             )
-            Text(
-                text = stringResource(R.string.home_minutes_left, minutesLeft),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            DropdownMenuItem(
+                text = { Text(text = stringResource(R.string.videos_action_add_queue)) },
+                onClick = {
+                    menuExpanded = false
+                    onAddToQueue()
+                },
+            )
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = stringResource(
+                            if (isFavorite) R.string.videos_action_unfavorite else R.string.videos_action_favorite,
+                        ),
+                    )
+                },
+                onClick = {
+                    menuExpanded = false
+                    onToggleFavorite()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(text = stringResource(R.string.videos_action_info)) },
+                onClick = {
+                    menuExpanded = false
+                    onOpenInfo()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(text = stringResource(R.string.home_hide_continue)) },
+                onClick = {
+                    menuExpanded = false
+                    onHideFromContinue()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(text = stringResource(R.string.home_mark_watched)) },
+                onClick = {
+                    menuExpanded = false
+                    onMarkWatched()
+                },
             )
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RecentVideoCard(
     item: VideoLibraryItem,
+    isFavorite: Boolean,
     loadThumbnail: suspend (VideoLibraryItem) -> Bitmap?,
     onClick: () -> Unit,
+    onAddToQueue: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onOpenInfo: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
     val bitmap by produceState<Bitmap?>(initialValue = null, item.id) {
         value = loadThumbnail(item)
     }
+    var menuExpanded by remember { mutableStateOf(false) }
 
-    Surface(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.large)
-            .clickable(onClick = onClick),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Column(
-            modifier = Modifier.padding(spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    Box(modifier = modifier) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.large)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = { menuExpanded = true },
+                ),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(92.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.surfaceContainer,
-                                MaterialTheme.colorScheme.surfaceContainerHighest,
+            Column(
+                modifier = Modifier.padding(spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(92.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    MaterialTheme.colorScheme.surfaceContainer,
+                                    MaterialTheme.colorScheme.surfaceContainerHighest,
+                                ),
                             ),
                         ),
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (bitmap != null) {
-                    Image(
-                        bitmap = bitmap!!.asImageBitmap(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Rounded.Videocam,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (bitmap != null) {
+                        Image(
+                            bitmap = bitmap!!.asImageBitmap(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Videocam,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
+                Text(
+                    text = item.displayName,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = Formatters.formatDuration(item.durationMs),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Text(
-                text = item.displayName,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        }
+
+        DropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { menuExpanded = false },
+        ) {
+            DropdownMenuItem(
+                text = { Text(text = stringResource(R.string.videos_action_play)) },
+                onClick = {
+                    menuExpanded = false
+                    onClick()
+                },
             )
-            Text(
-                text = Formatters.formatDuration(item.durationMs),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            DropdownMenuItem(
+                text = { Text(text = stringResource(R.string.videos_action_add_queue)) },
+                onClick = {
+                    menuExpanded = false
+                    onAddToQueue()
+                },
+            )
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = stringResource(
+                            if (isFavorite) R.string.videos_action_unfavorite else R.string.videos_action_favorite,
+                        ),
+                    )
+                },
+                onClick = {
+                    menuExpanded = false
+                    onToggleFavorite()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(text = stringResource(R.string.videos_action_info)) },
+                onClick = {
+                    menuExpanded = false
+                    onOpenInfo()
+                },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FavoriteCompactCard(
+    item: VideoLibraryItem,
+    onClick: () -> Unit,
+    onAddToQueue: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onOpenInfo: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalMediaFlowSpacing.current
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    Box(modifier = modifier) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = spacing.touchMin)
+                .clip(MaterialTheme.shapes.extraLarge)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = { menuExpanded = true },
+                ),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
+            Row(
+                modifier = Modifier.padding(spacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Favorite,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                )
+                Text(
+                    text = item.displayName,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        DropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { menuExpanded = false },
+        ) {
+            DropdownMenuItem(
+                text = { Text(text = stringResource(R.string.videos_action_play)) },
+                onClick = {
+                    menuExpanded = false
+                    onClick()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(text = stringResource(R.string.videos_action_add_queue)) },
+                onClick = {
+                    menuExpanded = false
+                    onAddToQueue()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(text = stringResource(R.string.videos_action_unfavorite)) },
+                onClick = {
+                    menuExpanded = false
+                    onToggleFavorite()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(text = stringResource(R.string.videos_action_info)) },
+                onClick = {
+                    menuExpanded = false
+                    onOpenInfo()
+                },
             )
         }
     }

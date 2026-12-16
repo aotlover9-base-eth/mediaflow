@@ -14,5 +14,5 @@ abstract class PlayerModule {
 
     @Binds
     @Singleton
-    abstract fun bindPlaybackEngine(impl: LibVlcEngine): PlaybackEngine
+    abstract fun bindDefaultPlaybackEngine(impl: LibVlcEngine): PlaybackEngine
 }

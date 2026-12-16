@@ -1,0 +1,376 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- S01 Lock screen -->
+    <string name="lock_title">Unlock MediaFlow</string>
+    <string name="lock_subtitle">Enter your 4 to 8 digit PIN to open your library</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_forgot_pin">Forgot PIN?</string>
+    <string name="lock_biometric_cd">Unlock with biometrics</string>
+    <string name="lock_biometric_title">Unlock MediaFlow</string>
+    <string name="lock_biometric_subtitle">Verify your identity to continue</string>
+    <string name="lock_biometric_negative">Use PIN</string>
+    <string name="lock_backspace_cd">Backspace</string>
+    <string name="lock_wrong_pin_tries">Wrong PIN. %1$d tries left.</string>
+    <string name="lock_wrong_pin_one_try">Wrong PIN. 1 try left.</string>
+    <string name="lock_lockout_title">Too many attempts</string>
+    <string name="lock_lockout_countdown">Try again in %1$d seconds</string>
+    <string name="lock_pin_progress_cd">PIN progress, %1$d digits entered</string>
+    <string name="lock_forgot_title">Forgot your PIN?</string>
+    <string name="lock_forgot_body">MediaFlow cannot reset your PIN from inside the app. Clearing app data in Android settings removes your PIN, app settings, library index, and watch history. Your videos and photos on device storage and network shares are never deleted.</string>
+    <string name="lock_forgot_open_app_settings">Open app settings</string>
+
+    <!-- S02 Onboarding -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_badge_hdr">4K HDR</string>
+    <string name="onboarding_badge_local">On-device only</string>
+    <string name="onboarding_welcome_title">Your videos, ready to flow</string>
+    <string name="onboarding_welcome_body">Play local folders, network shares, and crisp photos in one calm, colorful Android player.</string>
+    <string name="onboarding_access_title">Access your local media</string>
+    <string name="onboarding_access_body">MediaFlow needs read access to list your videos and images. Everything stays on your device.</string>
+    <string name="onboarding_allow_access">Allow access</string>
+    <string name="onboarding_continue_without">Continue without access</string>
+    <string name="onboarding_access_granted">Media access granted</string>
+    <string name="onboarding_look_title">Pick your palette &amp; style</string>
+    <string name="onboarding_look_body">You can change these anytime in Settings.</string>
+    <string name="onboarding_theme_mode">Theme</string>
+    <string name="onboarding_color_source">Color source</string>
+    <string name="onboarding_palette">Color preset</string>
+    <string name="onboarding_player_style">Player style</string>
+    <string name="onboarding_style_immersive">Immersive fullscreen</string>
+    <string name="onboarding_style_immersive_desc">Controls auto-hide during playback</string>
+    <string name="onboarding_style_mini">Mini-player bar</string>
+    <string name="onboarding_style_mini_desc">Compact bar that expands on tap</string>
+
+    <!-- S09 Network -->
+    <string name="network_tab_shares">Shares</string>
+    <string name="network_tab_links">Links</string>
+    <string name="network_shares_empty_title">No saved shares</string>
+    <string name="network_shares_empty_body">Add an SMB or NFS share on your Wi-Fi network to browse and play folders.</string>
+    <string name="network_links_empty_title">No saved links</string>
+    <string name="network_links_empty_body">Add an HTTP, HLS, or DASH stream URL to play it directly.</string>
+    <string name="network_offline_banner">You are offline. Connect to Wi-Fi or mobile data to browse network sources.</string>
+    <string name="network_share_password_unreadable">Saved password can\'t be read. Enter it again.</string>
+    <string name="network_add_share_title">Add network share</string>
+    <string name="network_edit_share_title">Edit network share</string>
+    <string name="network_share_type_smb">SMB</string>
+    <string name="network_share_type_nfs">NFS</string>
+    <string name="network_share_host">Host</string>
+    <string name="network_share_host_hint">Hostname, IPv4, or [IPv6]</string>
+    <string name="network_share_port">Port (optional)</string>
+    <string name="network_share_path">Share path</string>
+    <string name="network_share_path_hint">/media/videos</string>
+    <string name="network_share_username">Username (optional)</string>
+    <string name="network_share_password">Password (optional)</string>
+    <string name="network_share_display_name">Display name (optional)</string>
+    <string name="network_share_guest_hint">Leave username and password empty for guest access.</string>
+    <string name="network_show_password">Show</string>
+    <string name="network_hide_password">Hide</string>
+    <string name="network_test_connection">Test connection</string>
+    <string name="network_testing_connection">Testing…</string>
+    <string name="network_test_connected">Connected. %1$d items found.</string>
+    <string name="network_save">Save</string>
+    <string name="network_cancel">Cancel</string>
+    <string name="network_add_link_title">Add stream link</string>
+    <string name="network_link_url">Stream URL</string>
+    <string name="network_link_url_hint">https://…</string>
+    <string name="network_link_paste">Paste</string>
+    <string name="network_link_name">Display name (optional)</string>
+    <string name="network_link_kind_detected">Detected: %1$s</string>
+    <string name="network_link_no_login_note">Logins for direct links are not supported in this version.</string>
+    <string name="network_link_allow_untrusted">Allow untrusted certificates</string>
+    <string name="network_link_untrusted_warning">Only enable this for trusted local servers with self-signed certificates.</string>
+    <string name="network_link_invalid_scheme">URL must start with http:// or https://.</string>
+    <string name="network_link_invalid_host">URL must include a valid host.</string>
+    <string name="network_link_invalid_spaces">URL cannot contain spaces.</string>
+    <string name="network_link_invalid_length">URL cannot exceed 2048 characters.</string>
+    <string name="network_link_401_403">This link needs a login, which MediaFlow can\'t provide yet.</string>
+    <string name="network_link_404">File not found on the server.</string>
+    <string name="network_link_too_many_redirects">Too many redirects.</string>
+    <string name="network_link_server_error">Server error (%1$d). Try again later.</string>
+    <string name="network_shared_no_link">No link found in the shared text.</string>
+    <string name="network_action_edit">Edit</string>
+    <string name="network_action_test">Test connection</string>
+    <string name="network_action_forget_password">Forget password</string>
+    <string name="network_action_remove">Remove</string>
+    <string name="network_password_forgotten">Saved password removed.</string>
+    <string name="network_empty_folder">This folder is empty.</string>
+    <string name="network_up_folder">Up</string>
+    <string name="network_share_host_required">Enter a hostname or IP address.</string>
+    <string name="network_share_path_required">Enter a share or export path.</string>
+    <string name="network_share_nfs_slash">NFS export path must start with /.</string>
+    <string name="network_share_port_invalid">Port must be between 1 and 65535.</string>
+
+    <!-- Casting (DLNA / UPnP) -->
+    <string name="cast_sheet_title">Cast to TV</string>
+    <string name="cast_scanning">Searching your Wi-Fi network for TVs…</string>
+    <string name="cast_scan_again">Scan again</string>
+    <string name="cast_no_tvs">No TVs found. Check that the phone and TV use the same Wi-Fi.</string>
+    <string name="cast_wifi_required">Connect to Wi-Fi to cast.</string>
+    <string name="cast_lost_connection">Lost connection to the TV.</string>
+    <string name="cast_incompatible_warning">This TV may not play this file.</string>
+    <string name="cast_try_anyway">Try anyway</string>
+    <string name="cast_reconnect">Reconnect</string>
+    <string name="cast_stop">Stop casting</string>
+    <string name="cast_connected_to">Casting to %1$s</string>
+    <string name="cast_play">Play</string>
+    <string name="cast_pause">Pause</string>
+
+    <!-- S21 Settings & S22 Sections -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_group_playback_look">Playback &amp; look</string>
+    <string name="settings_group_library_devices">Library &amp; devices</string>
+    <string name="settings_group_privacy_app">Privacy &amp; app</string>
+    <string name="settings_check_updates">Check for updates</string>
+    <string name="settings_version_format">MediaFlow %1$s (%2$d)</string>
+
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_appearance_desc">Theme, AMOLED black, palettes, motion, language</string>
+    <string name="settings_player_title">Player</string>
+    <string name="settings_player_desc">Engine, hardware decoding, resume, audio, picture</string>
+    <string name="settings_gestures_title">Gestures</string>
+    <string name="settings_gestures_desc">Brightness, volume, seek, double-tap, zoom, speed</string>
+    <string name="settings_library_title">Library</string>
+    <string name="settings_library_desc">Auto-scan, layout, sorting, thumbnails, history</string>
+    <string name="settings_network_title">Network</string>
+    <string name="settings_network_desc">Connect timeout and certificate override</string>
+    <string name="settings_connections_title">Connections</string>
+    <string name="settings_connections_desc">DLNA casting idle timer and Android Auto</string>
+    <string name="settings_security_title">Security</string>
+    <string name="settings_security_desc">App lock PIN, biometrics, lock timeout</string>
+    <string name="settings_data_title">Data</string>
+    <string name="settings_data_desc">Clear history, bookmarks, cache, reset settings</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_about_desc">License, notices, source code, diagnostics</string>
+    <string name="settings_updates_title">Updates</string>
+    <string name="settings_updates_desc">Download source and manual update check</string>
+
+    <!-- Appearance keys -->
+    <string name="pref_theme_mode">Theme mode</string>
+    <string name="pref_theme_system">System</string>
+    <string name="pref_theme_light">Light</string>
+    <string name="pref_theme_dark">Dark</string>
+    <string name="pref_amoled_black">Pure black AMOLED</string>
+    <string name="pref_amoled_black_desc">Use pure black #000000 background in dark mode</string>
+    <string name="pref_amoled_disabled_reason">Available when dark theme or system dark mode is active.</string>
+    <string name="pref_color_source">Color source</string>
+    <string name="pref_color_wallpaper">Wallpaper</string>
+    <string name="pref_color_brand">Brand</string>
+    <string name="pref_color_both">Both</string>
+    <string name="pref_brand_palette">Brand palette</string>
+    <string name="pref_palette_sunrise">Sunrise</string>
+    <string name="pref_palette_lagoon">Lagoon</string>
+    <string name="pref_palette_berry">Berry</string>
+    <string name="pref_palette_disabled_reason">Switch color source to Brand or Both to pick a brand palette.</string>
+    <string name="pref_density">Layout density</string>
+    <string name="pref_density_comfortable">Comfortable</string>
+    <string name="pref_density_compact">Compact</string>
+    <string name="pref_motion_mode">Motion</string>
+    <string name="pref_motion_expressive">Expressive</string>
+    <string name="pref_motion_subtle">Subtle</string>
+    <string name="pref_motion_off">Off</string>
+    <string name="pref_reduce_motion">Reduce motion</string>
+    <string name="pref_reduce_follow">Follow system</string>
+    <string name="pref_reduce_on">On</string>
+    <string name="pref_reduce_off">Off</string>
+    <string name="pref_app_language">App language</string>
+    <string name="pref_lang_system">System default</string>
+    <string name="pref_lang_en">English</string>
+
+    <!-- Player keys -->
+    <string name="pref_player_style">Player style</string>
+    <string name="pref_player_style_immersive">Immersive</string>
+    <string name="pref_player_style_mini">Mini-player</string>
+    <string name="pref_engine_default">Default playback engine</string>
+    <string name="pref_engine_libvlc">libVLC</string>
+    <string name="pref_engine_libmpv">libmpv</string>
+    <string name="pref_try_other_engine">Try the other engine on failure</string>
+    <string name="pref_try_other_engine_desc">Automatically falls back once if opening fails or times out</string>
+    <string name="pref_hw_decode">Hardware decoding</string>
+    <string name="pref_hw_auto">Auto</string>
+    <string name="pref_hw_hardware">Hardware</string>
+    <string name="pref_hw_software">Software</string>
+    <string name="pref_default_speed">Default playback speed</string>
+    <string name="pref_resume_mode">Resume behavior</string>
+    <string name="pref_resume_auto">Auto-resume</string>
+    <string name="pref_resume_ask">Ask</string>
+    <string name="pref_finished_percent">Mark finished at</string>
+    <string name="pref_auto_play_next">Auto-play next video</string>
+    <string name="pref_auto_play_credits">Auto-play at credits marker</string>
+    <string name="pref_background_playback">Keep playing in background</string>
+    <string name="pref_pip_on_home">Picture-in-picture when leaving</string>
+    <string name="pref_controls_timeout">Controls auto-hide timeout</string>
+    <string name="pref_auto_rotate">Auto-rotate player</string>
+    <string name="pref_default_aspect">Default aspect ratio</string>
+    <string name="pref_subtitle_language">Preferred subtitle language</string>
+    <string name="pref_audio_language">Preferred audio language</string>
+    <string name="pref_lang_none">None</string>
+    <string name="pref_forced_subs">Always show forced subtitles</string>
+    <string name="pref_motion_smoothing">Motion smoothing</string>
+    <string name="pref_motion_smoothing_desc">Off by default; paused in battery saver mode</string>
+    <string name="pref_upscaling_mode">Upscaling</string>
+    <string name="pref_upscaling_off">Off</string>
+    <string name="pref_upscaling_auto">Auto</string>
+    <string name="pref_upscaling_sharpen">Sharpen</string>
+    <string name="pref_sharpen_strength">Sharpen strength</string>
+    <string name="pref_sharpen_disabled_reason">Available when upscaling is set to Sharpen.</string>
+    <string name="pref_tone_mapping">HDR to SDR tone mapping</string>
+    <string name="pref_tone_auto">Auto</string>
+    <string name="pref_tone_gentle">Gentle</string>
+    <string name="pref_tone_strong">Strong</string>
+    <string name="pref_hdr_output">HDR output on HDR screens</string>
+    <string name="pref_sleep_fade">Fade out sleep timer</string>
+    <string name="pref_sleep_fade_desc">Gradually lowers volume over the last 10 seconds</string>
+    <string name="pref_screenshot_format">Screenshot format</string>
+    <string name="pref_screenshot_png">PNG</string>
+    <string name="pref_screenshot_jpeg">JPEG</string>
+
+    <!-- Gestures keys -->
+    <string name="pref_gesture_brightness">Brightness swipe (left edge)</string>
+    <string name="pref_gesture_volume">Volume swipe (right edge)</string>
+    <string name="pref_gesture_seek">Horizontal swipe to seek</string>
+    <string name="pref_gesture_double_tap">Double-tap to skip</string>
+    <string name="pref_gesture_zoom">Pinch to zoom and pan</string>
+    <string name="pref_gesture_long_press">Long-press for speed boost</string>
+    <string name="pref_gesture_sensitivity">Gesture sensitivity</string>
+    <string name="pref_sensitivity_low">Low</string>
+    <string name="pref_sensitivity_medium">Medium</string>
+    <string name="pref_sensitivity_high">High</string>
+    <string name="pref_double_tap_seconds">Double-tap skip amount</string>
+    <string name="pref_double_tap_disabled_reason">Enable double-tap to skip to change the amount.</string>
+    <string name="pref_long_press_speed">Long-press speed</string>
+    <string name="pref_long_press_disabled_reason">Enable long-press speed boost to change speed.</string>
+
+    <!-- Library keys -->
+    <string name="pref_scan_on_start">Scan library on start</string>
+    <string name="pref_library_layout">Library layout</string>
+    <string name="pref_layout_grid">Grid</string>
+    <string name="pref_layout_list">List</string>
+    <string name="pref_default_sort">Default sort</string>
+    <string name="pref_show_thumbnails">Show thumbnails</string>
+    <string name="pref_excluded_folders">Excluded folders</string>
+    <string name="pref_excluded_folders_none">No folders excluded</string>
+    <string name="pref_excluded_folders_count">%1$d folder(s) hidden from library</string>
+    <string name="pref_excluded_add">Hide folder</string>
+    <string name="pref_excluded_remove">Restore</string>
+    <string name="pref_show_all_files">Show all files in Folders</string>
+    <string name="pref_history_paused">Pause watch history</string>
+
+    <!-- Network & Connections keys -->
+    <string name="pref_network_timeout">Connect timeout</string>
+    <string name="pref_allow_untrusted_certs">Allow untrusted certificates</string>
+    <string name="pref_allow_untrusted_certs_desc">Permits self-signed certificates when enabled per link</string>
+    <string name="pref_cast_idle_minutes">Cast idle timeout</string>
+    <string name="pref_android_auto_note">Android Auto: For sideloaded builds, enable Unknown sources in Android Auto developer settings on your phone for MediaFlow to appear in the car.</string>
+
+    <!-- Security keys (S22 & S23) -->
+    <string name="security_setup_title">App lock</string>
+    <string name="security_pin_section_title">Set or confirm PIN (4 to 8 digits)</string>
+    <string name="security_enter_current_pin">Current PIN</string>
+    <string name="security_enter_new_pin">Enter PIN</string>
+    <string name="security_confirm_new_pin">Confirm PIN</string>
+    <string name="security_save_pin">Save PIN</string>
+    <string name="security_change_pin">Change PIN</string>
+    <string name="security_remove_pin">Remove PIN</string>
+    <string name="security_biometric_title">Unlock with biometrics</string>
+    <string name="security_biometric_desc">Fingerprint or face unlock</string>
+    <string name="security_biometric_unavailable">No fingerprint or face is set up on this phone.</string>
+    <string name="security_lock_timeout_title">Lock timeout</string>
+    <string name="security_timeout_immediately">Immediately</string>
+    <string name="security_timeout_1m">1 minute</string>
+    <string name="security_timeout_5m">5 minutes</string>
+    <string name="security_timeout_15m">15 minutes</string>
+    <string name="security_pins_mismatch">The PINs don\'t match.</string>
+    <string name="security_pin_length_error">PIN must be 4 to 8 digits.</string>
+    <string name="security_current_pin_wrong">Current PIN is incorrect.</string>
+    <string name="security_pin_saved">App lock PIN saved.</string>
+    <string name="security_pin_removed">App lock turned off.</string>
+    <string name="security_app_lock_switch">Require PIN on launch</string>
+    <string name="security_app_lock_need_pin">Set a PIN first to enable app lock.</string>
+    <string name="security_configure_pin">Configure PIN &amp; lock</string>
+
+    <!-- Data section -->
+    <string name="data_clear_history">Clear watch history</string>
+    <string name="data_clear_history_desc">Removes all playback history entries</string>
+    <string name="data_clear_bookmarks">Clear all bookmarks</string>
+    <string name="data_clear_bookmarks_desc">Removes saved timestamps across all videos</string>
+    <string name="data_clear_cache">Clear thumbnail cache</string>
+    <string name="data_clear_cache_desc">Frees cached video preview images</string>
+    <string name="data_reset_settings">Reset settings to defaults</string>
+    <string name="data_reset_settings_desc">Restores preferences without deleting media or PIN</string>
+    <string name="data_reset_confirm_title">Reset all settings?</string>
+    <string name="data_reset_confirm_body">All appearance, player, gesture, and library preferences will return to their defaults. Your media files and PIN stay untouched.</string>
+    <string name="data_clear_confirm_title">Confirm action</string>
+    <string name="data_clear_confirm_body">This cannot be undone.</string>
+    <string name="data_action_confirm">Confirm</string>
+    <string name="data_action_done">Done</string>
+    <string name="data_copy_diagnostics">Copy diagnostics</string>
+    <string name="data_diagnostics_copied">Diagnostics copied to clipboard.</string>
+
+    <!-- Updates & S24 Update flow -->
+    <string name="updates_default_source">Default download source</string>
+    <string name="updates_source_github">GitHub</string>
+    <string name="updates_source_drive">Google Drive</string>
+    <string name="update_screen_title">Updates</string>
+    <string name="update_installed_version">Installed version</string>
+    <string name="update_checking">Checking GitHub and Google Drive…</string>
+    <string name="update_up_to_date">You have the latest version (%1$s).</string>
+    <string name="update_available_version">Version %1$s</string>
+    <string name="update_sha256_verified">SHA-256 verified</string>
+    <string name="update_download_install">Download and install</string>
+    <string name="update_downloading">Downloading %1$s</string>
+    <string name="update_verifying">Verifying SHA-256 checksum…</string>
+    <string name="update_ready_title">Update ready to install</string>
+    <string name="update_open_installer">Open installer</string>
+    <string name="update_install_blocked_title">Install blocked</string>
+    <string name="update_install_blocked_body">Allow installs for MediaFlow to continue.</string>
+    <string name="update_done">Done</string>
+    <string name="update_try_again">Try again</string>
+    <string name="update_use_github">Use GitHub</string>
+    <string name="update_use_drive">Use Drive</string>
+    <string name="update_error_no_network">No connection. Check your network and try again.</string>
+    <string name="update_error_unreachable">Couldn\'t reach the update server.</string>
+    <string name="update_error_invalid_manifest">The update information is damaged. Try again later.</string>
+    <string name="update_error_drive_html">Google Drive didn\'t return the file. Use GitHub instead.</string>
+    <string name="update_error_github_unavailable">GitHub didn\'t respond. Try Google Drive.</string>
+    <string name="update_error_checksum">The download didn\'t match. Try again.</string>
+    <string name="update_error_low_storage">Not enough free space for the update.</string>
+    <string name="update_error_installer_cancelled">Installation was cancelled. You can try again.</string>
+    <string name="update_error_signature">Android won\'t install this build over the current one. Updates must use the same signing key.</string>
+
+    <!-- S25 What's new -->
+    <string name="whatsnew_title">What\'s new in %1$s</string>
+    <string name="whatsnew_version_pill">Version %1$s</string>
+    <string name="whatsnew_got_it">Got it</string>
+    <string name="whatsnew_empty">Notes for this version are not available.</string>
+
+    <!-- S26 About & Licenses -->
+    <string name="about_title">About</string>
+    <string name="about_license">License</string>
+    <string name="about_license_value">GPL-3.0-or-later</string>
+    <string name="about_third_party">Third-party notices</string>
+    <string name="about_source_code">Source code on GitHub</string>
+    <string name="about_report_problem">Report a problem</string>
+    <string name="about_copy_diagnostics">Copy diagnostics</string>
+    <string name="licenses_title">Licenses &amp; notices</string>
+    <string name="licenses_gpl_tab">GPL-3.0 License</string>
+    <string name="licenses_notices_tab">Third-party notices</string>
+
+    <!-- S27 Widgets & S28 Android Auto -->
+    <string name="widget_empty_title">No recent video</string>
+    <string name="widget_missing_title">Video not found.</string>
+    <string name="widget_open_app">Open MediaFlow</string>
+    <string name="widget_play_cd">Play</string>
+    <string name="widget_pause_cd">Pause</string>
+    <string name="widget_previous_cd">Previous</string>
+    <string name="widget_next_cd">Next</string>
+
+    <string name="auto_root_title">MediaFlow</string>
+    <string name="auto_continue_watching">Continue watching</string>
+    <string name="auto_recent">Recent</string>
+    <string name="auto_favorites">Favorites</string>
+    <string name="auto_playlists">Playlists</string>
+    <string name="auto_folders">Folders</string>
+</resources>
