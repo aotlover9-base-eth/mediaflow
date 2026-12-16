@@ -95,15 +95,25 @@ class SettingsStore internal constructor(
             val pinHash = prefs[SettingKeys.PIN_HASH]
             val pinSalt = prefs[SettingKeys.PIN_SALT]
             val pinIter = prefs[SettingKeys.PIN_ITERATIONS]
+            val appLockEnabled = prefs[SettingKeys.APP_LOCK_ENABLED]
+            val biometricEnabled = prefs[SettingKeys.BIOMETRIC_ENABLED]
+            val lockAfterSeconds = prefs[SettingKeys.LOCK_AFTER_SECONDS]
             val onboarding = prefs[SettingKeys.ONBOARDING_DONE]
+            val lastSeenVersion = prefs[SettingKeys.LAST_SEEN_VERSION]
             prefs.clear()
             if (pinHash != null && pinSalt != null && pinIter != null) {
                 prefs[SettingKeys.PIN_HASH] = pinHash
                 prefs[SettingKeys.PIN_SALT] = pinSalt
                 prefs[SettingKeys.PIN_ITERATIONS] = pinIter
+                if (appLockEnabled != null) prefs[SettingKeys.APP_LOCK_ENABLED] = appLockEnabled
+                if (biometricEnabled != null) prefs[SettingKeys.BIOMETRIC_ENABLED] = biometricEnabled
+                if (lockAfterSeconds != null) prefs[SettingKeys.LOCK_AFTER_SECONDS] = lockAfterSeconds
             }
             if (onboarding != null) {
                 prefs[SettingKeys.ONBOARDING_DONE] = onboarding
+            }
+            if (lastSeenVersion != null) {
+                prefs[SettingKeys.LAST_SEEN_VERSION] = lastSeenVersion
             }
         }
     }

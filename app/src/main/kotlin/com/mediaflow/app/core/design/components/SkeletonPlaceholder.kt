@@ -43,6 +43,6 @@ fun SkeletonPlaceholder(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = alpha)),
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)),
     )
 }

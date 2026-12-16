@@ -2,6 +2,7 @@ package com.mediaflow.app.data.library
 
 import android.content.ContentUris
 import android.content.Context
+import android.net.Uri
 import android.provider.MediaStore
 import com.mediaflow.app.core.common.AppError
 import com.mediaflow.app.core.common.AppResult
@@ -9,8 +10,10 @@ import com.mediaflow.app.core.common.DispatcherProvider
 import com.mediaflow.app.core.logging.LocalLog
 import com.mediaflow.app.data.db.daos.MediaItemDao
 import com.mediaflow.app.data.db.entities.MediaItemEntity
+import com.mediaflow.app.data.prefs.SettingsStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
@@ -20,12 +23,13 @@ import kotlin.coroutines.coroutineContext
 
 /**
  * Incrementally scans MediaStore video entries into Room on Dispatchers.IO.
- * Uses content URIs only, skips .nomedia folders, and updates rows only when modified or resized.
+ * Uses content URIs only, skips .nomedia and excluded folders, and updates rows only when modified or resized.
  */
 @Singleton
 class MediaStoreScanner @Inject constructor(
     @ApplicationContext private val context: Context,
     private val mediaItemDao: MediaItemDao,
+    private val settingsStore: SettingsStore,
     private val dispatchers: DispatcherProvider,
 ) {
     companion object {
@@ -35,17 +39,51 @@ class MediaStoreScanner @Inject constructor(
             val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
             return digest.joinToString("") { "%02x".format(it) }
         }
+
+        /** Extracts a normalized relative folder path (e.g. "movies/trailers") from an SAF tree URI or raw path. */
+        internal fun extractRelativeFolderPrefix(folderUriOrPath: String): String? {
+            val trimmed = folderUriOrPath.trim()
+            if (trimmed.isEmpty()) return null
+            val decoded = runCatching { Uri.decode(trimmed) }.getOrDefault(trimmed)
+            val rawRelative = when {
+                "/tree/" in decoded -> {
+                    val afterTree = decoded.substringAfter("/tree/").substringBefore("/document/")
+                    if (':' in afterTree) afterTree.substringAfter(':') else afterTree
+                }
+                decoded.startsWith("content://", ignoreCase = true) -> {
+                    val segment = Uri.parse(decoded).lastPathSegment.orEmpty()
+                    if (':' in segment) segment.substringAfter(':') else segment
+                }
+                decoded.startsWith("/storage/emulated/0/", ignoreCase = true) ->
+                    decoded.removePrefix("/storage/emulated/0/")
+                else -> decoded
+            }
+            val normalized = rawRelative.replace('\\', '/').trim('/').lowercase()
+            return normalized.takeIf { it.isNotEmpty() }
+        }
+
+        /** Returns true when [relativePath] lies inside any folder configured in [excludedFolders]. */
+        internal fun isExcludedRelativePath(relativePath: String, excludedFolders: Set<String>): Boolean {
+            if (excludedFolders.isEmpty()) return false
+            val rel = relativePath.replace('\\', '/').trim('/').lowercase()
+            if (rel.isEmpty()) return false
+            return excludedFolders.any { entry ->
+                val prefix = extractRelativeFolderPrefix(entry) ?: return@any false
+                rel == prefix || rel.startsWith("$prefix/")
+            }
+        }
     }
 
     suspend fun scanVideos(): AppResult<Int> = withContext(dispatchers.io) {
         try {
             val nowMs = System.currentTimeMillis()
+            val excludedFolders = runCatching { settingsStore.settings.first().excludedFolders }.getOrDefault(emptySet())
             val existingById = mediaItemDao.getBySourceType(SOURCE_TYPE_MEDIASTORE).associateBy { it.id }
 
             // Remove items already flagged missing on the previous scan.
             mediaItemDao.deleteMissingForSource(SOURCE_TYPE_MEDIASTORE)
 
-            val scanned = queryMediaStoreVideos(nowMs, existingById)
+            val scanned = queryMediaStoreVideos(nowMs, existingById, excludedFolders)
             val seenIds = scanned.mapTo(HashSet()) { it.id }
             val toUpsert = scanned.filter { fresh ->
                 val prev = existingById[fresh.id]
@@ -79,6 +117,7 @@ class MediaStoreScanner @Inject constructor(
     private suspend fun queryMediaStoreVideos(
         nowMs: Long,
         existingById: Map<String, MediaItemEntity>,
+        excludedFolders: Set<String>,
     ): List<MediaItemEntity> {
         val projection = arrayOf(
             MediaStore.Video.Media._ID,
@@ -125,7 +164,7 @@ class MediaStoreScanner @Inject constructor(
                 ).toString()
 
                 val relPath = if (relPathCol >= 0) cursor.getString(relPathCol).orEmpty() else ""
-                if (relPath.isNotEmpty() && isNoMediaFolder(relPath, noMediaDirs)) {
+                if (relPath.isNotEmpty() && (isNoMediaFolder(relPath, noMediaDirs) || isExcludedRelativePath(relPath, excludedFolders))) {
                     continue
                 }
 

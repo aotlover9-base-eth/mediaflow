@@ -45,6 +45,17 @@ class PalettesAndMotionTest {
     }
 
     @Test
+    fun lagoonAndBerryDark_useTonedContainersAndMatchingSurfaceVariant() {
+        val lagoon = MediaFlowPalettes.brandScheme(BrandPalette.LAGOON, isDark = true, amoledBlack = false)
+        val berry = MediaFlowPalettes.brandScheme(BrandPalette.BERRY, isDark = true, amoledBlack = false)
+
+        assertEquals(DesignTokens.LagoonDark.primaryContainer, lagoon.primaryContainer)
+        assertEquals(DesignTokens.LagoonDark.surfaceVariant, lagoon.surfaceVariant)
+        assertEquals(DesignTokens.BerryDark.primaryContainer, berry.primaryContainer)
+        assertEquals(DesignTokens.BerryDark.surfaceVariant, berry.surfaceVariant)
+    }
+
+    @Test
     fun motionSpec_respectsReduceMotionAndOffMode() {
         val expressive = MediaFlowMotion(mode = MotionMode.EXPRESSIVE, reduceMotion = false)
         assertTrue(expressive.animationsEnabled)

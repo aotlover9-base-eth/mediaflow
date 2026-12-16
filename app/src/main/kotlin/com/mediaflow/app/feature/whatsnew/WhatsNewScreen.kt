@@ -136,10 +136,25 @@ fun WhatsNewScreen(
 
 internal fun loadChangelogBullets(context: Context): List<String> = runCatching {
     context.assets.open("changelog.md").bufferedReader().useLines { lines ->
-        lines.map { it.trim() }
-            .filter { it.startsWith("- ") || it.startsWith("* ") }
-            .map { it.drop(2).trim() }
-            .filter { it.isNotEmpty() }
-            .toList()
+        parseLatestChangelogBullets(lines)
     }
 }.getOrDefault(emptyList())
+
+/** Parses bullets only from the first release section in changelog.md, stopping at the next heading. */
+internal fun parseLatestChangelogBullets(lines: Sequence<String>): List<String> {
+    val bullets = mutableListOf<String>()
+    var seenHeading = false
+    for (raw in lines) {
+        val line = raw.trim()
+        if (line.startsWith("#")) {
+            if (seenHeading && bullets.isNotEmpty()) break
+            seenHeading = true
+            continue
+        }
+        if (line.startsWith("- ") || line.startsWith("* ")) {
+            val item = line.drop(2).trim()
+            if (item.isNotEmpty()) bullets.add(item)
+        }
+    }
+    return bullets
+}

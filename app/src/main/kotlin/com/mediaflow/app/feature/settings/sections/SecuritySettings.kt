@@ -53,10 +53,14 @@ fun SecuritySettingsSection(
         SettingsSwitchRow(
             title = stringResource(R.string.security_biometric_title),
             helper = stringResource(R.string.security_biometric_desc),
-            checked = settings.biometricEnabled,
+            checked = settings.biometricEnabled && hasConfiguredPin,
             onCheckedChange = viewModel::setBiometricEnabled,
-            enabled = biometricAvailable,
-            disabledReason = stringResource(R.string.security_biometric_unavailable),
+            enabled = hasConfiguredPin && biometricAvailable,
+            disabledReason = if (!hasConfiguredPin) {
+                stringResource(R.string.security_app_lock_need_pin)
+            } else {
+                stringResource(R.string.security_biometric_unavailable)
+            },
         )
 
         SettingsChipRow(

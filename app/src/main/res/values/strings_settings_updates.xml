@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_open_link_failed">No app found to open this link.</string>
+</resources>

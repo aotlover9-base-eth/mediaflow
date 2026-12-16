@@ -7,6 +7,8 @@ import com.mediaflow.app.core.common.DispatcherProvider
 import com.mediaflow.app.data.db.entities.HistoryEntryEntity
 import com.mediaflow.app.data.db.entities.MediaItemEntity
 import com.mediaflow.app.data.history.ResumeRepository
+import com.mediaflow.app.data.library.MediaStoreScanner
+import com.mediaflow.app.data.prefs.SettingKeys
 import com.mediaflow.app.data.prefs.SettingsStore
 import com.mediaflow.app.data.prefs.VideoSortOption
 import kotlinx.coroutines.CoroutineDispatcher
@@ -118,5 +120,49 @@ class MediaFlowDatabaseAndPrefsTest {
         assertFalse(updated.isGridLayout)
         assertEquals(VideoSortOption.DURATION, updated.defaultSort)
         assertEquals("sha256-video-1", updated.lastPlayedMediaId)
+    }
+
+    @Test
+    fun settingsReset_preservesAppLockAndLastSeenVersion() = runBlocking {
+        val store = SettingsStore(context)
+        store.update { prefs ->
+            prefs[SettingKeys.ONBOARDING_DONE] = true
+            prefs[SettingKeys.LAST_SEEN_VERSION] = "0.1.3"
+            prefs[SettingKeys.PIN_HASH] = "hash"
+            prefs[SettingKeys.PIN_SALT] = "salt"
+            prefs[SettingKeys.PIN_ITERATIONS] = 100_000
+            prefs[SettingKeys.APP_LOCK_ENABLED] = true
+            prefs[SettingKeys.BIOMETRIC_ENABLED] = false
+            prefs[SettingKeys.LOCK_AFTER_SECONDS] = 300
+            prefs[SettingKeys.CONTROLS_TIMEOUT_S] = 8
+        }
+
+        store.resetAllToDefaults()
+
+        val afterReset = store.settings.first()
+        assertTrue(afterReset.onboardingDone)
+        assertEquals("0.1.3", afterReset.lastSeenVersion)
+        assertTrue(afterReset.appLockEnabled)
+        assertFalse(afterReset.biometricEnabled)
+        assertEquals(300, afterReset.lockAfterSeconds)
+        assertEquals(3, afterReset.controlsTimeoutSeconds)
+    }
+
+    @Test
+    fun mediaStoreScanner_excludedFoldersMatchesSafAndRelativePaths() {
+        val excluded = setOf(
+            "content://com.android.externalstorage.documents/tree/primary%3AMovies%2FPrivate",
+            "/storage/emulated/0/DCIM/Camera",
+        )
+
+        assertEquals(
+            "movies/private",
+            MediaStoreScanner.extractRelativeFolderPrefix(excluded.first()),
+        )
+        assertTrue(MediaStoreScanner.isExcludedRelativePath("Movies/Private/", excluded))
+        assertTrue(MediaStoreScanner.isExcludedRelativePath("Movies/Private/2026/", excluded))
+        assertTrue(MediaStoreScanner.isExcludedRelativePath("dcim/camera/", excluded))
+        assertFalse(MediaStoreScanner.isExcludedRelativePath("Movies/Public/", excluded))
+        assertFalse(MediaStoreScanner.isExcludedRelativePath("Movies/Private2/", excluded))
     }
 }

@@ -36,7 +36,11 @@ sealed interface UpdateFlowPhase {
     data class Verifying(val manifest: UpdateManifest) : UpdateFlowPhase
     data class InstallBlocked(val manifest: UpdateManifest, val apkFile: File) : UpdateFlowPhase
     data class Ready(val manifest: UpdateManifest, val apkFile: File) : UpdateFlowPhase
-    data class Error(val error: UpdateError, val lastManifest: UpdateManifest? = null) : UpdateFlowPhase
+    data class Error(
+        val error: UpdateError,
+        val lastManifest: UpdateManifest? = null,
+        val lastApkFile: File? = null,
+    ) : UpdateFlowPhase
 }
 
 data class UpdateUiState(
@@ -84,18 +88,25 @@ class UpdateViewModel @Inject constructor(
     val effects = _effects.receiveAsFlow()
 
     private var activeJob: Job? = null
+    private var userOverrodeSource = false
 
     init {
         viewModelScope.launch {
-            val settings = settingsStore.settings.first()
-            _uiState.update { it.copy(selectedSource = settings.updateSourceDefault) }
+            settingsStore.settings.collect { settings ->
+                if (!userOverrodeSource && _uiState.value.phase is UpdateFlowPhase.Idle) {
+                    _uiState.update { it.copy(selectedSource = settings.updateSourceDefault) }
+                }
+            }
         }
     }
 
     fun onEvent(event: UpdateEvent) {
         when (event) {
             UpdateEvent.CheckClicked -> checkForUpdates()
-            is UpdateEvent.SelectSource -> _uiState.update { it.copy(selectedSource = event.source) }
+            is UpdateEvent.SelectSource -> {
+                userOverrodeSource = true
+                _uiState.update { it.copy(selectedSource = event.source) }
+            }
             UpdateEvent.DownloadClicked -> {
                 val manifest = when (val phase = _uiState.value.phase) {
                     is UpdateFlowPhase.Available -> phase.manifest
@@ -125,23 +136,45 @@ class UpdateViewModel @Inject constructor(
                     downloader.cleanupDownloads()
                     _uiState.update { it.copy(phase = UpdateFlowPhase.Idle) }
                 } else {
-                    val lastManifest = when (val phase = _uiState.value.phase) {
-                        is UpdateFlowPhase.Ready -> phase.manifest
-                        is UpdateFlowPhase.InstallBlocked -> phase.manifest
+                    val currentPhase = _uiState.value.phase
+                    val lastManifest = when (currentPhase) {
+                        is UpdateFlowPhase.Ready -> currentPhase.manifest
+                        is UpdateFlowPhase.InstallBlocked -> currentPhase.manifest
                         else -> null
                     }
-                    _uiState.update { it.copy(phase = UpdateFlowPhase.Error(error, lastManifest)) }
+                    val lastApk = when (currentPhase) {
+                        is UpdateFlowPhase.Ready -> currentPhase.apkFile
+                        is UpdateFlowPhase.InstallBlocked -> currentPhase.apkFile
+                        else -> null
+                    }
+                    _uiState.update { it.copy(phase = UpdateFlowPhase.Error(error, lastManifest, lastApk)) }
                 }
             }
             UpdateEvent.RetryClicked -> {
                 val phase = _uiState.value.phase
                 if (phase is UpdateFlowPhase.Error && phase.lastManifest != null) {
-                    downloadAndVerify(phase.lastManifest, _uiState.value.selectedSource)
+                    val cachedApk = phase.lastApkFile
+                    if (
+                        phase.error == UpdateError.InstallerCancelled &&
+                        cachedApk != null &&
+                        cachedApk.exists() &&
+                        checksumVerifier.verify(cachedApk, phase.lastManifest.sha256)
+                    ) {
+                        if (installer.canRequestPackageInstalls()) {
+                            _uiState.update { it.copy(phase = UpdateFlowPhase.Ready(phase.lastManifest, cachedApk)) }
+                            launchInstaller(phase.lastManifest, cachedApk)
+                        } else {
+                            _uiState.update { it.copy(phase = UpdateFlowPhase.InstallBlocked(phase.lastManifest, cachedApk)) }
+                        }
+                    } else {
+                        downloadAndVerify(phase.lastManifest, _uiState.value.selectedSource)
+                    }
                 } else {
                     checkForUpdates()
                 }
             }
             UpdateEvent.SwitchToGitHubClicked -> {
+                userOverrodeSource = true
                 _uiState.update { it.copy(selectedSource = UpdateSource.GITHUB) }
                 val manifest = (_uiState.value.phase as? UpdateFlowPhase.Error)?.lastManifest
                 if (manifest != null) {
@@ -151,6 +184,7 @@ class UpdateViewModel @Inject constructor(
                 }
             }
             UpdateEvent.SwitchToDriveClicked -> {
+                userOverrodeSource = true
                 _uiState.update { it.copy(selectedSource = UpdateSource.DRIVE) }
                 val manifest = (_uiState.value.phase as? UpdateFlowPhase.Error)?.lastManifest
                 if (manifest != null) {

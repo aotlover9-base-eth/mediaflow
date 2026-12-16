@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mediaflow.app.BuildConfig
 import com.mediaflow.app.R
@@ -144,14 +145,14 @@ fun AboutScreen(
             AboutActionRow(
                 title = stringResource(R.string.about_source_code),
                 trailingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
-                onClick = { openExternalUrl(context, GITHUB_REPO_URL) },
+                onClick = { openExternalUrl(context, GITHUB_REPO_URL, onShowMessage) },
             )
             AboutActionRow(
                 title = stringResource(R.string.about_report_problem),
                 trailingIcon = Icons.Rounded.BugReport,
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                onClick = { openExternalUrl(context, GITHUB_ISSUES_URL) },
+                onClick = { openExternalUrl(context, GITHUB_ISSUES_URL, onShowMessage) },
             )
             AboutActionRow(
                 title = stringResource(R.string.about_copy_diagnostics),
@@ -193,6 +194,9 @@ private fun AboutActionRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = spacing.sm),
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -203,6 +207,8 @@ private fun AboutActionRow(
                         text = trailingText,
                         style = MediaFlowMonoStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Icon(
@@ -214,9 +220,15 @@ private fun AboutActionRow(
     }
 }
 
-private fun openExternalUrl(context: Context, url: String) {
+private fun openExternalUrl(
+    context: Context,
+    url: String,
+    onShowMessage: (String) -> Unit,
+) {
     runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    }.onFailure {
+        onShowMessage(context.getString(R.string.about_open_link_failed))
     }
 }
 

@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -182,11 +184,12 @@ private fun SettingsOverviewScreen(
             }
         }
 
-        // Expressive Palette & AMOLED quick summary card (Stitch 21)
+        // Calm tonal Palette & AMOLED quick summary card (Stitch 21)
         Surface(
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -234,14 +237,18 @@ private fun SettingsOverviewScreen(
                             color = if (selected) {
                                 MaterialTheme.colorScheme.primary
                             } else {
-                                MaterialTheme.colorScheme.surfaceContainerLowest
+                                MaterialTheme.colorScheme.surfaceContainerLow
                             },
                             contentColor = if (selected) {
                                 MaterialTheme.colorScheme.onPrimary
                             } else {
                                 MaterialTheme.colorScheme.onSurface
                             },
-                            border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimary) else null,
+                            border = if (selected) {
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimary)
+                            } else {
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            },
                             modifier = Modifier.weight(1f),
                         ) {
                             Row(
@@ -382,6 +389,8 @@ private fun SettingsOverviewScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+
+        Spacer(modifier = Modifier.height(spacing.lg))
     }
 }
 
@@ -456,6 +465,8 @@ private fun SettingsSectionDetailScreen(
                 onCheckUpdates = onOpenUpdates,
             )
         }
+
+        Spacer(modifier = Modifier.height(spacing.lg))
     }
 }
 
@@ -524,7 +535,7 @@ private fun SettingsOverviewRow(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

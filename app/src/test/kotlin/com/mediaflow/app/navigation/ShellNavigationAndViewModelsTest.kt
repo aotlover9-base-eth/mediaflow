@@ -116,7 +116,7 @@ class ShellNavigationAndViewModelsTest {
         settingsStore = SettingsStore(dataStore)
         thumbnailCache = ThumbnailCache(context, syncDispatchers)
 
-        val scanner = MediaStoreScanner(context, db.mediaItemDao(), syncDispatchers)
+        val scanner = MediaStoreScanner(context, db.mediaItemDao(), settingsStore, syncDispatchers)
         val videoRepo = VideoRepository(db.mediaItemDao(), db.resumeDao(), db.historyDao(), scanner)
         val resumeRepo = com.mediaflow.app.data.history.ResumeRepository(db.resumeDao(), syncDispatchers)
         val historyRepo = HistoryRepository(db.historyDao(), syncDispatchers)
@@ -182,7 +182,7 @@ class ShellNavigationAndViewModelsTest {
         mediaItemDao = db.mediaItemDao(),
         resumeDao = db.resumeDao(),
         historyDao = db.historyDao(),
-        scanner = MediaStoreScanner(context, db.mediaItemDao(), syncDispatchers),
+        scanner = MediaStoreScanner(context, db.mediaItemDao(), settingsStore, syncDispatchers),
     )
 
     private fun buildFileOperations() = FileOperations(
@@ -448,5 +448,23 @@ class ShellNavigationAndViewModelsTest {
         lockVm.onEvent(LockEvent.SubmitPressed)
         assertEquals(LockEffect.Unlocked, withTimeout(2_000L) { lockVm.effects.first() })
         collector.cancel()
+    }
+
+    @Test
+    fun whatsNewParser_stopsAtNextVersionHeading() {
+        val sample = """
+            # MediaFlow 0.2.0
+            - Added HDR tone mapping selector.
+            * Fixed player scrub auto-hide.
+
+            ## 0.1.3
+            - Old release bullet that must not appear.
+        """.trimIndent().lineSequence()
+
+        val bullets = com.mediaflow.app.feature.whatsnew.parseLatestChangelogBullets(sample)
+        assertEquals(
+            listOf("Added HDR tone mapping selector.", "Fixed player scrub auto-hide."),
+            bullets,
+        )
     }
 }

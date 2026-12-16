@@ -31,6 +31,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -463,33 +464,35 @@ fun UpdateScreen(
             }
         }
 
-        // Installed version summary card matching Stitch 24-update-flow
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(spacing.md),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+        // Installed version summary card matching Stitch 24-update-flow (hidden on Idle to avoid duplicating the Idle card)
+        if (state.phase !is UpdateFlowPhase.Idle) {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Column {
-                    Text(
-                        text = stringResource(R.string.update_installed_version),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.settings_version_format,
-                            state.installedVersionName,
-                            state.installedVersionCode,
-                        ),
-                        style = MediaFlowMonoStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(spacing.md),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column {
+                        Text(
+                            text = stringResource(R.string.update_installed_version),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.settings_version_format,
+                                state.installedVersionName,
+                                state.installedVersionCode,
+                            ),
+                            style = MediaFlowMonoStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -583,6 +586,12 @@ private fun UpdateErrorCard(
                         }
                     }
                     UpdateError.InstallerCancelled -> {
+                        TextButton(
+                            onClick = onDone,
+                            modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
+                        ) {
+                            Text(stringResource(R.string.update_done))
+                        }
                         Button(
                             onClick = { onEvent(UpdateEvent.RetryClicked) },
                             shape = CircleShape,
@@ -592,6 +601,12 @@ private fun UpdateErrorCard(
                         }
                     }
                     else -> {
+                        TextButton(
+                            onClick = onDone,
+                            modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
+                        ) {
+                            Text(stringResource(R.string.update_done))
+                        }
                         Button(
                             onClick = { onEvent(UpdateEvent.RetryClicked) },
                             shape = CircleShape,

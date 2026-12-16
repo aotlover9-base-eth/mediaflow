@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.mediaflow.app.R
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
+import com.mediaflow.app.data.library.MediaStoreScanner
 import com.mediaflow.app.data.prefs.AppSettings
 import com.mediaflow.app.data.prefs.VideoSortOption
 import com.mediaflow.app.feature.settings.SettingsViewModel
@@ -130,13 +131,16 @@ fun LibrarySettingsSection(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = Uri.parse(folder).lastPathSegment ?: folder,
+                            text = formatExcludedFolderLabel(folder),
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = { viewModel.removeExcludedFolder(folder) }) {
+                        TextButton(
+                            onClick = { viewModel.removeExcludedFolder(folder) },
+                            modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
+                        ) {
                             Text(stringResource(R.string.pref_excluded_remove))
                         }
                     }
@@ -157,3 +161,7 @@ fun LibrarySettingsSection(
         )
     }
 }
+
+private fun formatExcludedFolderLabel(folderUriOrPath: String): String =
+    MediaStoreScanner.extractRelativeFolderPrefix(folderUriOrPath)
+        ?: Uri.decode(Uri.parse(folderUriOrPath).lastPathSegment ?: folderUriOrPath)
