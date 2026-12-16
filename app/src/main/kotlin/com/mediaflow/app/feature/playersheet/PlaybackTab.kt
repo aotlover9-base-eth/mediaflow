@@ -60,6 +60,7 @@ fun PlaybackTab(
     onStepFrame: (Boolean) -> Unit,
     onOpenSleepTimer: () -> Unit,
     onSetDoubleTapSeconds: (Int) -> Unit,
+    onShowDisabledReason: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
@@ -215,6 +216,15 @@ fun PlaybackTab(
                     label = stringResource(R.string.player_prev_frame),
                     enabled = canStep,
                     onStep = { onStepFrame(false) },
+                    onDisabledClick = {
+                        onShowDisabledReason(
+                            if (!capabilities.supportsFrameStep) {
+                                R.string.player_frame_step_unavailable
+                            } else {
+                                R.string.player_pause_to_step
+                            },
+                        )
+                    },
                     modifier = Modifier.weight(1f),
                 )
                 RepeatableStepButton(
@@ -222,6 +232,15 @@ fun PlaybackTab(
                     label = stringResource(R.string.player_next_frame),
                     enabled = canStep,
                     onStep = { onStepFrame(true) },
+                    onDisabledClick = {
+                        onShowDisabledReason(
+                            if (!capabilities.supportsFrameStep) {
+                                R.string.player_frame_step_unavailable
+                            } else {
+                                R.string.player_pause_to_step
+                            },
+                        )
+                    },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -296,11 +315,13 @@ private fun RepeatableStepButton(
     label: String,
     enabled: Boolean,
     onStep: () -> Unit,
+    onDisabledClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
     val scope = rememberCoroutineScope()
     val currentOnStep by rememberUpdatedState(onStep)
+    val currentOnDisabledClick by rememberUpdatedState(onDisabledClick)
 
     Surface(
         shape = CircleShape,
@@ -319,21 +340,23 @@ private fun RepeatableStepButton(
             .pointerInput(enabled) {
                 detectTapGestures(
                     onPress = {
-                        var didAutoRepeat = false
-                        val repeatJob = if (enabled) {
-                            scope.launch {
-                                delay(500L)
-                                didAutoRepeat = true
-                                while (true) {
-                                    currentOnStep()
-                                    delay(250L)
-                                }
+                        if (!enabled) {
+                            if (tryAwaitRelease()) {
+                                currentOnDisabledClick()
                             }
-                        } else {
-                            null
+                            return@detectTapGestures
+                        }
+                        var didAutoRepeat = false
+                        val repeatJob = scope.launch {
+                            delay(500L)
+                            didAutoRepeat = true
+                            while (true) {
+                                currentOnStep()
+                                delay(250L)
+                            }
                         }
                         val released = tryAwaitRelease()
-                        repeatJob?.cancel()
+                        repeatJob.cancel()
                         if (released && !didAutoRepeat) {
                             currentOnStep()
                         }

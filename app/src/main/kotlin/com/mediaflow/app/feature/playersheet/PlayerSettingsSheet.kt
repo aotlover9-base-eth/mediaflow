@@ -20,6 +20,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mediaflow.app.R
@@ -34,6 +35,8 @@ import com.mediaflow.app.feature.player.PlayerUiState
 import com.mediaflow.app.feature.player.SubtitleEncoding
 import com.mediaflow.app.feature.player.SubtitleStyleState
 import com.mediaflow.app.player.engine.EngineType
+import com.mediaflow.app.player.picture.ColorRange
+import com.mediaflow.app.player.picture.CropMode
 
 /**
  * S11 Player settings modal bottom sheet hosting Picture, Aspect, Audio, Subtitles, Playback, and Engine tabs.
@@ -57,11 +60,14 @@ fun PlayerSettingsSheet(
     onResetAllPicture: () -> Unit,
     onSavePictureAsDefault: () -> Unit,
     onSelectToneMapping: (ToneMappingMode) -> Unit,
+    onSetHdrOutput: (Boolean) -> Unit = {},
+    onSetColorRange: (ColorRange) -> Unit = {},
     onSelectUpscaling: (UpscalingMode) -> Unit,
     onSetSharpenStrength: (Int) -> Unit,
     onSetMotionSmoothing: (Boolean) -> Unit,
     onSelectAspectMode: (AspectMode) -> Unit,
     onSetCustomAspect: (Int, Int) -> Unit,
+    onSelectCropMode: (CropMode) -> Unit = {},
     onToggleCrop: () -> Unit,
     onSetZoom: (Float) -> Unit,
     onRotate: (Int) -> Unit,
@@ -91,9 +97,12 @@ fun PlayerSettingsSheet(
     onOpenSleepTimer: () -> Unit,
     onSetDoubleTapSeconds: (Int) -> Unit,
     onSwitchEngine: (EngineType) -> Unit,
+    onShowDisabledReason: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    val sheetContentMaxHeight = minOf(420, (screenHeightDp * 0.58f).toInt().coerceAtLeast(220)).dp
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         shape = BottomSheetTopShape,
@@ -165,7 +174,7 @@ fun PlayerSettingsSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 420.dp)
+                    .heightIn(max = sheetContentMaxHeight)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
@@ -173,6 +182,8 @@ fun PlayerSettingsSheet(
                     PlayerSheetTab.PICTURE -> PictureTab(
                         filters = uiState.pictureFilters,
                         toneMapping = uiState.toneMapping,
+                        hdrOutput = uiState.hdrOutput,
+                        colorRange = uiState.colorRange,
                         upscalingMode = uiState.upscalingMode,
                         sharpenStrength = uiState.sharpenStrength,
                         motionSmoothing = uiState.motionSmoothing,
@@ -181,6 +192,8 @@ fun PlayerSettingsSheet(
                         onSelectPreset = onSelectPicturePreset,
                         onUpdateFilter = onUpdateFilter,
                         onSelectToneMapping = onSelectToneMapping,
+                        onSetHdrOutput = onSetHdrOutput,
+                        onSetColorRange = onSetColorRange,
                         onSelectUpscaling = onSelectUpscaling,
                         onSetSharpenStrength = onSetSharpenStrength,
                         onSetMotionSmoothing = onSetMotionSmoothing,
@@ -193,6 +206,7 @@ fun PlayerSettingsSheet(
                         zoom = uiState.zoom,
                         onSelectAspectMode = onSelectAspectMode,
                         onSetCustomAspect = onSetCustomAspect,
+                        onSelectCropMode = onSelectCropMode,
                         onToggleCrop = onToggleCrop,
                         onSetZoom = onSetZoom,
                         onRotate = onRotate,
@@ -203,7 +217,7 @@ fun PlayerSettingsSheet(
 
                     PlayerSheetTab.AUDIO -> AudioTab(
                         tracks = uiState.audioTracks,
-                        volumePercent = uiState.playback.volumePercent,
+                        volumePercent = uiState.effectiveVolumePercent,
                         keepVolumeBoost = uiState.keepVolumeBoost,
                         loudnessNormalization = uiState.loudnessNormalization,
                         audioDelayMs = uiState.audioDelayMs,
@@ -249,6 +263,7 @@ fun PlayerSettingsSheet(
                         onStepFrame = onStepFrame,
                         onOpenSleepTimer = onOpenSleepTimer,
                         onSetDoubleTapSeconds = onSetDoubleTapSeconds,
+                        onShowDisabledReason = onShowDisabledReason,
                     )
 
                     PlayerSheetTab.ENGINE -> EngineTab(

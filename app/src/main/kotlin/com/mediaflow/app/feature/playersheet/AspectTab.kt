@@ -38,9 +38,10 @@ import com.mediaflow.app.R
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 import com.mediaflow.app.feature.player.AspectMode
 import com.mediaflow.app.feature.player.AspectTransformState
+import com.mediaflow.app.player.picture.CropMode
 
 /**
- * S11 Aspect tab: aspect modes & popular ratios, custom W:H (1..99), crop, zoom (1x..4x), rotate, and flip.
+ * S11 Aspect tab: aspect modes & popular ratios, custom W:H (1..99), crop presets, zoom (1x..4x), rotate, and flip.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -49,6 +50,7 @@ fun AspectTab(
     zoom: Float,
     onSelectAspectMode: (AspectMode) -> Unit,
     onSetCustomAspect: (Int, Int) -> Unit,
+    onSelectCropMode: (CropMode) -> Unit = {},
     onToggleCrop: () -> Unit,
     onSetZoom: (Float) -> Unit,
     onRotate: (Int) -> Unit,
@@ -106,6 +108,32 @@ fun AspectTab(
                 shape = CircleShape,
                 modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
             )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            Text(
+                text = stringResource(R.string.aspect_crop),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                CropMode.entries.forEach { crop ->
+                    val label = if (crop == CropMode.NONE) {
+                        stringResource(R.string.aspect_crop_none)
+                    } else {
+                        crop.key
+                    }
+                    FilterChip(
+                        selected = aspectState.cropMode == crop,
+                        onClick = { onSelectCropMode(crop) },
+                        label = { Text(text = label) },
+                        shape = CircleShape,
+                        modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
+                    )
+                }
+            }
         }
 
         if (showCustomInputs) {

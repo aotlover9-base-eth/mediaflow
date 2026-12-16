@@ -38,6 +38,7 @@ import com.mediaflow.app.player.engine.EngineType
 import com.mediaflow.app.player.gestures.GestureOverlayState
 import com.mediaflow.app.player.picture.AspectRatioMath
 import com.mediaflow.app.player.picture.ColorMatrixMode
+import com.mediaflow.app.player.picture.ColorRange
 import com.mediaflow.app.player.picture.CropMode
 import com.mediaflow.app.player.picture.FilterPreset
 import com.mediaflow.app.player.picture.VideoTransformState
@@ -90,6 +91,8 @@ private data class PlayerChromeState(
     val gestureOverlay: GestureOverlayState = GestureOverlayState(),
     val panOffset: Offset = Offset.Zero,
     val windowBrightness: Float = -1f,
+    val isScrubbing: Boolean = false,
+    val effectiveVolumePercent: Int? = null,
     val screenshotSnackbar: ScreenshotSnackbarState = ScreenshotSnackbarState.Hidden,
     val selectedSleepPresetMinutes: Int? = null,
     val resumePromptPositionMs: Long? = null,
@@ -242,12 +245,15 @@ class PlayerViewModel @Inject constructor(
             videoInfoSheetVisible = chrome.videoInfoSheetVisible,
             pictureFilters = PictureFiltersState.fromCore(playback.filterSettings),
             toneMapping = playback.toneMappingMode,
+            hdrOutput = playback.hdrOutput,
+            colorRange = playback.colorRange,
             upscalingMode = playback.upscalingMode,
             sharpenStrength = playback.sharpenStrength,
             motionSmoothing = playback.motionSmoothing,
             isBatterySaver = powerManager.isPowerSaveMode,
             aspectState = AspectTransformState.fromCore(playback.videoTransform),
             audioTracks = audioTracks,
+            effectiveVolumePercent = chrome.effectiveVolumePercent ?: currentVolumePercent(),
             keepVolumeBoost = playback.keepVolumeBoost,
             loudnessNormalization = playback.loudnessNormalization,
             audioDelayMs = playback.audioDelayMs.toInt(),
@@ -658,6 +664,10 @@ class PlayerViewModel @Inject constructor(
 
     fun setToneMapping(mode: ToneMappingMode) = controller.setToneMapping(mode)
 
+    fun setHdrOutput(enabled: Boolean) = controller.setHdrOutput(enabled)
+
+    fun setColorRange(range: ColorRange) = controller.setColorRange(range)
+
     fun setUpscalingMode(mode: UpscalingMode) {
         controller.setUpscaling(mode, controller.state.value.sharpenStrength)
     }
@@ -702,6 +712,10 @@ class PlayerViewModel @Inject constructor(
         controller.setCustomAspectRatio(width, height)
     }
 
+    fun setCropMode(crop: CropMode) {
+        controller.setCropMode(crop)
+    }
+
     fun toggleCrop() {
         val currentCrop = controller.state.value.videoTransform.cropMode
         val nextCrop = if (currentCrop == CropMode.NONE) CropMode.CROP_16_9 else CropMode.NONE
@@ -736,12 +750,7 @@ class PlayerViewModel @Inject constructor(
     fun selectAudioTrack(trackId: Int) = controller.setAudioTrack(trackId)
 
     fun setVolumeBoostPercent(percent: Int) {
-        val clamped = percent.coerceIn(0, 200)
-        if (clamped > 100) {
-            val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, maxVol, 0)
-        }
-        controller.setVolumePercent(clamped)
+        applyUnifiedVolume(percent, showOverlay = false)
     }
 
     fun setKeepVolumeBoost(keep: Boolean) = controller.setKeepVolumeBoost(keep)
@@ -1046,6 +1055,10 @@ class PlayerViewModel @Inject constructor(
 
     fun onVolumeDrag(volumePercent: Int) {
         if (controller.state.value.isLocked) return
+        applyUnifiedVolume(volumePercent, showOverlay = true)
+    }
+
+    private fun applyUnifiedVolume(volumePercent: Int, showOverlay: Boolean) {
         val clamped = volumePercent.coerceIn(0, 200)
         val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         if (clamped <= 100) {
@@ -1056,7 +1069,12 @@ class PlayerViewModel @Inject constructor(
             audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, maxVol, 0)
             controller.setVolumePercent(clamped)
         }
-        _chrome.update { it.copy(gestureOverlay = GestureOverlayState(volumePercent = clamped)) }
+        _chrome.update {
+            it.copy(
+                effectiveVolumePercent = clamped,
+                gestureOverlay = if (showOverlay) GestureOverlayState(volumePercent = clamped) else it.gestureOverlay,
+            )
+        }
     }
 
     fun onSeekPreview(targetMs: Long, deltaMs: Long) {
@@ -1132,6 +1150,15 @@ class PlayerViewModel @Inject constructor(
     }
 
     // Lifecycle & cleanup
+    fun onScrubbingChanged(scrubbing: Boolean) {
+        _chrome.update { it.copy(isScrubbing = scrubbing) }
+        if (scrubbing) {
+            hideControlsJob?.cancel()
+        } else {
+            resetAutoHide()
+        }
+    }
+
     fun onLeavingPlayerScreen() {
         if (controller.state.value.isLocked) {
             unlockScreen()
@@ -1140,6 +1167,9 @@ class PlayerViewModel @Inject constructor(
             controller.setVolumePercent(100)
         }
         controller.savePositionNow()
+        if (!latestSettings.backgroundPlayback && !_chrome.value.isPipMode && controller.state.value.isPlaying) {
+            controller.pause()
+        }
     }
 
     fun onAppBackgrounded() {
@@ -1175,7 +1205,7 @@ class PlayerViewModel @Inject constructor(
                 chrome.castSheetVisible ||
                 chrome.bookmarksSheetVisible ||
                 chrome.videoInfoSheetVisible
-            if (controller.state.value.isPlaying && !sheetOpen && !controller.state.value.isLocked) {
+            if (controller.state.value.isPlaying && !sheetOpen && !chrome.isScrubbing && !controller.state.value.isLocked) {
                 _chrome.update { it.copy(controlsVisible = false) }
             }
         }

@@ -12,6 +12,7 @@ import com.mediaflow.app.player.controller.PlayQueue
 import com.mediaflow.app.player.controller.PlaybackState
 import com.mediaflow.app.player.gestures.GestureOverlayState
 import com.mediaflow.app.player.picture.AspectMode as CoreAspectMode
+import com.mediaflow.app.player.picture.ColorRange
 import com.mediaflow.app.player.picture.CropMode
 import com.mediaflow.app.player.picture.FilterPreset as CoreFilterPreset
 import com.mediaflow.app.player.picture.FilterSettings as CoreFilterSettings
@@ -129,6 +130,7 @@ data class AspectTransformState(
     val mode: AspectMode = AspectMode.ORIGINAL,
     val customWidth: Int = 16,
     val customHeight: Int = 9,
+    val cropMode: CropMode = CropMode.NONE,
     val cropEnabled: Boolean = false,
     val rotationDegrees: Int = 0,
     val flipHorizontal: Boolean = false,
@@ -142,6 +144,7 @@ data class AspectTransformState(
             mode = AspectMode.fromCore(transform.aspectMode),
             customWidth = transform.customAspectRatio.width,
             customHeight = transform.customAspectRatio.height,
+            cropMode = transform.cropMode,
             cropEnabled = transform.cropMode != CropMode.NONE,
             rotationDegrees = transform.rotationDegrees,
             flipHorizontal = transform.flipHorizontal,
@@ -230,7 +233,7 @@ data class SubtitleStyleState(
     val outlineWidthDp: Int = 2,
     val shadowEnabled: Boolean = true,
     val backgroundOpacityPercent: Int = 40,
-    val verticalPositionPercent: Int = 8,
+    val verticalPositionPercent: Int = CoreSubtitleStyle.DEFAULT_VERTICAL_POSITION,
 ) {
     fun toCoreStyle(): CoreSubtitleStyle = CoreSubtitleStyle(
         fontFamily = font.fontFamily,
@@ -268,7 +271,7 @@ data class AbLoopState(
     val enabled: Boolean = false,
 ) {
     val canEnable: Boolean
-        get() = pointAMs != null && pointBMs != null
+        get() = pointAMs != null && pointBMs != null && pointBMs > pointAMs
 }
 
 @Immutable
@@ -340,12 +343,15 @@ data class PlayerUiState(
     val videoInfoSheetVisible: Boolean = false,
     val pictureFilters: PictureFiltersState = PictureFiltersState(),
     val toneMapping: ToneMappingMode = ToneMappingMode.AUTO,
+    val hdrOutput: Boolean = true,
+    val colorRange: ColorRange = ColorRange.AUTO,
     val upscalingMode: UpscalingMode = UpscalingMode.AUTO,
     val sharpenStrength: Int = 40,
     val motionSmoothing: Boolean = false,
     val isBatterySaver: Boolean = false,
     val aspectState: AspectTransformState = AspectTransformState(),
     val audioTracks: List<AudioTrackUi> = emptyList(),
+    val effectiveVolumePercent: Int = 100,
     val keepVolumeBoost: Boolean = false,
     val loudnessNormalization: Boolean = false,
     val audioDelayMs: Int = 0,

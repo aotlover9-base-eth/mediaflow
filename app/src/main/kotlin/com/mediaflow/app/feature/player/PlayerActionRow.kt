@@ -57,9 +57,11 @@ fun PlayerActionRow(
     onOpenChapters: () -> Unit,
     onScreenshot: () -> Unit,
     onOpenSleepTimer: () -> Unit,
+    onShowDisabledReason: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val snapshotUnavailableMsg = stringResource(R.string.screenshot_disabled_reason)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -115,6 +117,7 @@ fun PlayerActionRow(
             icon = Icons.Rounded.PhotoCamera,
             label = stringResource(R.string.player_screenshot),
             enabled = supportsSnapshot,
+            onDisabledClick = { onShowDisabledReason(snapshotUnavailableMsg) },
             onClick = onScreenshot,
         )
         if (sleepTimer.isActive) {
@@ -140,10 +143,11 @@ private fun ActionPill(
     onClick: () -> Unit,
     highlighted: Boolean = false,
     enabled: Boolean = true,
+    onDisabledClick: (() -> Unit)? = null,
 ) {
     val spacing = LocalMediaFlowSpacing.current
     FilledTonalButton(
-        onClick = onClick,
+        onClick = { if (enabled) onClick() else onDisabledClick?.invoke() },
         shape = CircleShape,
         border = BorderStroke(
             0.5.dp,
@@ -163,7 +167,7 @@ private fun ActionPill(
             },
         ),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-        modifier = Modifier.defaultMinSize(minHeight = 36.dp),
+        modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
     ) {
         Icon(
             imageVector = icon,

@@ -83,6 +83,11 @@
     <string name="picture_tone_gentle">Gentle</string>
     <string name="picture_tone_strong">Strong</string>
     <string name="picture_tone_unavailable">Tone mapping is handled automatically by this engine (see File info).</string>
+    <string name="picture_hdr_output">HDR output on HDR displays</string>
+    <string name="picture_color_range">Color range</string>
+    <string name="picture_color_range_auto">Auto</string>
+    <string name="picture_color_range_limited">Limited</string>
+    <string name="picture_color_range_full">Full</string>
     <string name="picture_upscaling">Upscaling</string>
     <string name="picture_upscaling_off">Off</string>
     <string name="picture_upscaling_auto">Auto</string>
