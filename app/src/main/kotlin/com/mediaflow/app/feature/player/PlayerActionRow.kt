@@ -1,7 +1,9 @@
 package com.mediaflow.app.feature.player
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -28,8 +30,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.mediaflow.app.R
 import com.mediaflow.app.core.common.Formatters
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
@@ -141,19 +145,25 @@ private fun ActionPill(
     FilledTonalButton(
         onClick = onClick,
         shape = CircleShape,
+        border = BorderStroke(
+            0.5.dp,
+            if (highlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+            else Color.White.copy(alpha = 0.20f),
+        ),
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = when {
-                !enabled -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.45f)
-                highlighted -> MaterialTheme.colorScheme.primaryContainer
-                else -> MaterialTheme.colorScheme.surfaceContainer
+                !enabled -> Color.Black.copy(alpha = 0.25f)
+                highlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+                else -> Color.Black.copy(alpha = 0.42f)
             },
             contentColor = when {
-                !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                !enabled -> Color.White.copy(alpha = 0.45f)
                 highlighted -> MaterialTheme.colorScheme.onPrimaryContainer
-                else -> MaterialTheme.colorScheme.onSurface
+                else -> Color.White
             },
         ),
-        modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        modifier = Modifier.defaultMinSize(minHeight = 36.dp),
     ) {
         Icon(
             imageVector = icon,
@@ -161,7 +171,7 @@ private fun ActionPill(
             modifier = Modifier.size(spacing.md),
         )
         Spacer(modifier = Modifier.width(spacing.xs))
-        Text(text = label, style = MaterialTheme.typography.labelMedium)
+        Text(text = label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
     }
 }
 

@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -72,7 +73,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -597,6 +601,38 @@ fun PlayerScreen(
                         .fillMaxSize()
                         .displayCutoutPadding(),
                 ) {
+                    // Subtle transparent gradient scrims keep video visible while controls stay crisp.
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .height(104.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Black.copy(alpha = 0.72f),
+                                        Color.Black.copy(alpha = 0.28f),
+                                        Color.Transparent,
+                                    ),
+                                ),
+                            ),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(if (isLandscape) 156.dp else 188.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        Color.Black.copy(alpha = 0.48f),
+                                        Color.Black.copy(alpha = 0.84f),
+                                    ),
+                                ),
+                            ),
+                    )
+
                     val hasMarkers = uiState.skipMarkers.introStartMs != null ||
                         uiState.skipMarkers.introEndMs != null ||
                         uiState.skipMarkers.creditsStartMs != null
@@ -634,10 +670,10 @@ fun PlayerScreen(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .statusBarsPadding()
-                            .padding(horizontal = spacing.sm, vertical = spacing.sm),
+                            .padding(horizontal = spacing.sm, vertical = spacing.xs),
                     )
 
-                    // Center Transport Row (Previous/Next chapter, Previous/Next video, Skip, Play/Pause, Frame step while paused)
+                    // Center Transport Row (Previous/Next video, Skip, Play/Pause; Frame & Chapter step when paused)
                     CenterTransportRow(
                         isPlaying = playback.isPlaying,
                         isLiveStream = uiState.isLiveStream,
@@ -658,47 +694,41 @@ fun PlayerScreen(
                         modifier = Modifier.align(Alignment.Center),
                     )
 
-                    // Bottom Seek Bar + Action Pills
+                    // Bottom Seek Bar + Translucent Action Pills (no heavy opaque card over video)
                     val hasCustomPicture = uiState.pictureFilters != PictureFiltersState()
                     val hasCustomAspect = uiState.aspectState != AspectTransformState() || uiState.zoom > 1.01f
-                    Surface(
+                    Column(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .navigationBarsPadding()
-                            .padding(horizontal = spacing.sm, vertical = spacing.sm),
-                        shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f),
+                            .padding(horizontal = spacing.md, vertical = spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
                     ) {
-                        Column(
-                            modifier = Modifier.padding(spacing.md),
-                            verticalArrangement = Arrangement.spacedBy(spacing.sm),
-                        ) {
-                            SeekBar(
-                                positionMs = playback.positionMs,
-                                durationMs = playback.durationMs,
-                                isLiveStream = uiState.isLiveStream,
-                                chapters = uiState.chapters,
-                                activeChapterIndex = uiState.activeChapterIndex,
-                                abLoop = uiState.abLoop,
-                                onSeekTo = onSeekTo,
-                            )
+                        SeekBar(
+                            positionMs = playback.positionMs,
+                            durationMs = playback.durationMs,
+                            isLiveStream = uiState.isLiveStream,
+                            chapters = uiState.chapters,
+                            activeChapterIndex = uiState.activeChapterIndex,
+                            abLoop = uiState.abLoop,
+                            onSeekTo = onSeekTo,
+                        )
 
-                            PlayerActionRow(
-                                rate = playback.rate,
-                                hasCustomPicture = hasCustomPicture,
-                                hasCustomAspect = hasCustomAspect,
-                                hasChapters = uiState.chapters.isNotEmpty(),
-                                sleepTimer = uiState.sleepTimer,
-                                supportsSnapshot = uiState.capabilities.supportsSnapshot,
-                                onLock = onLock,
-                                onOpenSheet = onOpenSheet,
-                                onOpenQueue = onOpenQueueSheet,
-                                onOpenChapters = onOpenChaptersSheet,
-                                onScreenshot = onScreenshot,
-                                onOpenSleepTimer = onOpenSleepTimer,
-                            )
-                        }
+                        PlayerActionRow(
+                            rate = playback.rate,
+                            hasCustomPicture = hasCustomPicture,
+                            hasCustomAspect = hasCustomAspect,
+                            hasChapters = uiState.chapters.isNotEmpty(),
+                            sleepTimer = uiState.sleepTimer,
+                            supportsSnapshot = uiState.capabilities.supportsSnapshot,
+                            onLock = onLock,
+                            onOpenSheet = onOpenSheet,
+                            onOpenQueue = onOpenQueueSheet,
+                            onOpenChapters = onOpenChaptersSheet,
+                            onScreenshot = onScreenshot,
+                            onOpenSleepTimer = onOpenSleepTimer,
+                        )
                     }
                 }
             }
@@ -952,7 +982,7 @@ private fun CenterTransportRow(
         }
 
         val showFrameStep = !isPlaying && !isLiveStream
-        val showChapterStep = hasChapters && !isLiveStream && (!isPlaying || isLandscape)
+        val showChapterStep = hasChapters && !isPlaying && !isLiveStream
         if (showFrameStep || showChapterStep) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterHorizontally),
@@ -1044,12 +1074,8 @@ private fun RoundControlButton(
     IconButton(
         onClick = { if (enabled) onClick() else onDisabledClick?.invoke() },
         colors = IconButtonDefaults.iconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest.copy(
-                alpha = if (enabled) 0.90f else 0.45f,
-            ),
-            contentColor = MaterialTheme.colorScheme.onSurface.copy(
-                alpha = if (enabled) 1f else 0.45f,
-            ),
+            containerColor = Color.Black.copy(alpha = if (enabled) 0.46f else 0.22f),
+            contentColor = Color.White.copy(alpha = if (enabled) 1f else 0.45f),
         ),
         modifier = Modifier
             .defaultMinSize(minWidth = spacing.touchMin, minHeight = spacing.touchMin)

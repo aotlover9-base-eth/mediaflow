@@ -4,6 +4,11 @@ All notable user-facing changes to MediaFlow are documented in this file.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-17
+- Replaced heavy opaque black player top/bottom card boxes with translucent vertical gradient scrims so video stays visible behind the controls.
+- Replaced the bulky 16dp seek slider with a sleek 4dp track, 14dp circular thumb, centered chapter ticks, and compact translucent glass action pills.
+- Hid floating chapter skip pills during active playback so center controls stay clean and unobstructed.
+
 ## [0.1.1] - 2026-12-17
 - Fixed video-track detection in `libVLC` and `libmpv` so real videos no longer show the audio-only card or miss top-bar resolution/FPS metadata.
 - Fixed S10 center transport bar overflowing on portrait screens and removed duplicate frame-step icons by moving frame-step (`-1f` / `+1f`) and chapter-step pills cleanly below the 5-button transport row.

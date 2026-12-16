@@ -1,6 +1,5 @@
-# MediaFlow 0.1.1
+# MediaFlow 0.1.2
 
-- Fixed video track detection in libVLC and libmpv so the audio-only card never covers playing video and top-bar resolution/FPS appear accurately.
-- Fixed portrait center player controls so transport buttons stay centered without edge clipping or duplicate icons, with clean -1f/+1f frame-step pills below when paused.
-- Improved screenshot capture reliability on libVLC using SurfaceView PixelCopy with MediaMetadataRetriever frame extraction fallback.
-- Aligned seek-bar chapter ticks and fixed Sleep timer "120 min" chip wrapping.
+- Replaced heavy opaque top/bottom player card backgrounds with translucent vertical gradient scrims.
+- Redesigned the seek bar with a slim 4dp track, crisp circular thumb, and aligned chapter ticks, plus compact glass bottom action pills.
+- Kept center player controls uncluttered during playback (chapter & -1f/+1f step pills appear cleanly when paused).
