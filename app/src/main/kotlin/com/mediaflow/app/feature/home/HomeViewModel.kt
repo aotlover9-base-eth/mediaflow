@@ -195,10 +195,7 @@ class HomeViewModel @Inject constructor(
                         playbackController.openQueue(listOf(newItem), 0)
                         _effects.send(HomeEffect.OpenPlayer)
                     } else {
-                        playbackController.openQueue(
-                            currentQueue.items + newItem,
-                            currentQueue.currentIndex.coerceAtLeast(0),
-                        )
+                        playbackController.addToQueue(listOf(newItem))
                         _effects.send(HomeEffect.ShowMessage(R.string.videos_added_to_queue))
                     }
                 }

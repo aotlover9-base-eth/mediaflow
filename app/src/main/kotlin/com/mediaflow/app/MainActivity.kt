@@ -33,6 +33,7 @@ import com.mediaflow.app.core.design.theme.MediaFlowTheme
 import com.mediaflow.app.core.design.theme.ThemeConfig
 import com.mediaflow.app.core.security.LockPolicy
 import com.mediaflow.app.data.library.MediaStoreScanner
+import com.mediaflow.app.data.library.ThumbnailCache
 import com.mediaflow.app.data.library.VideoRepository
 import com.mediaflow.app.data.network.LinkRepository
 import com.mediaflow.app.data.network.LinkValidationResult
@@ -71,6 +72,7 @@ class MainActivity : FragmentActivity() {
     @Inject lateinit var pipController: PipController
     @Inject lateinit var linkRepository: LinkRepository
     @Inject lateinit var videoRepository: VideoRepository
+    @Inject lateinit var thumbnailCache: ThumbnailCache
 
     private var isLocked by mutableStateOf(false)
     private var lockInitialized by mutableStateOf(false)
@@ -121,7 +123,7 @@ class MainActivity : FragmentActivity() {
                     applyAppLanguage(currentSettings.appLanguage)
                 }
 
-                LaunchedEffect(currentSettings) {
+                LaunchedEffect(currentSettings, isLocked) {
                     if (!lockInitialized) {
                         lockInitialized = true
                         val pinConfigured = currentSettings.pinHash.isNotBlank() &&
@@ -130,7 +132,10 @@ class MainActivity : FragmentActivity() {
                             isLocked = true
                         }
                     }
-                    if (!isLocked && pendingExternalIntent != null) {
+                    val gatesCleared = !isLocked &&
+                        currentSettings.onboardingDone &&
+                        currentSettings.lastSeenVersion == BuildConfig.VERSION_NAME
+                    if (gatesCleared && pendingExternalIntent != null) {
                         val toHandle = pendingExternalIntent
                         pendingExternalIntent = null
                         if (toHandle != null) {
@@ -188,12 +193,15 @@ class MainActivity : FragmentActivity() {
                             lifecycleScope.launch {
                                 settingsStore.update { it[SettingKeys.LAST_BACKGROUNDED_MS] = 0L }
                             }
+                            val gatesCleared = currentSettings.onboardingDone &&
+                                currentSettings.lastSeenVersion == BuildConfig.VERSION_NAME
                             val queued = pendingExternalIntent
-                            if (queued != null) {
+                            if (gatesCleared && queued != null) {
                                 pendingExternalIntent = null
                                 handleIncomingIntent(queued)
                             }
                         },
+                        loadThumbnail = thumbnailCache::loadThumbnail,
                         onMarkWhatsNewSeen = {
                             lifecycleScope.launch {
                                 settingsStore.update {
@@ -267,6 +275,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return
         val playback = playbackController.state.value
         if (
             isInPlayerRoute &&

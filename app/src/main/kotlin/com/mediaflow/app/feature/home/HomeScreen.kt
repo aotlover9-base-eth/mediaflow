@@ -9,6 +9,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,8 +60,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -177,11 +181,12 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val gridColumns = if (LocalConfiguration.current.screenWidthDp >= 600) 3 else 2
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(bottom = spacing.lg),
+            .padding(bottom = spacing.xl),
     ) {
         Row(
             modifier = Modifier
@@ -312,7 +317,8 @@ fun HomeScreen(
                     if (state.continueWatching.isNotEmpty()) {
                         Surface(
                             shape = MaterialTheme.shapes.large,
-                            color = MaterialTheme.colorScheme.primaryContainer,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         ) {
                             Column(
                                 modifier = Modifier.padding(spacing.md),
@@ -326,7 +332,7 @@ fun HomeScreen(
                                     Text(
                                         text = stringResource(R.string.home_continue_watching),
                                         style = MaterialTheme.typography.headlineSmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                     )
                                     Text(
                                         text = stringResource(
@@ -334,14 +340,15 @@ fun HomeScreen(
                                             state.totalContinueCount,
                                         ),
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                                 ) {
-                                    state.continueWatching.take(2).forEach { item ->
+                                    val visibleContinue = state.continueWatching.take(gridColumns)
+                                    visibleContinue.forEach { item ->
                                         ContinueCard(
                                             item = item,
                                             isFavorite = item.id in state.favoriteIds,
@@ -357,7 +364,7 @@ fun HomeScreen(
                                             modifier = Modifier.weight(1f),
                                         )
                                     }
-                                    if (state.continueWatching.size == 1) {
+                                    repeat((gridColumns - visibleContinue.size).coerceAtLeast(0)) {
                                         Spacer(modifier = Modifier.weight(1f))
                                     }
                                 }
@@ -376,32 +383,44 @@ fun HomeScreen(
                                     text = stringResource(R.string.home_recently_added),
                                     style = MaterialTheme.typography.titleLarge,
                                     color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.secondaryContainer,
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .clickable { onEvent(HomeEvent.SeeAllClicked(VideoFilter.ALL)) },
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.home_see_all),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.padding(
-                                            horizontal = spacing.md,
-                                            vertical = spacing.xs,
-                                        ),
-                                    )
+                                Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                                    if (state.favorites.isEmpty()) {
+                                        PlaylistsShortcutPill(
+                                            onClick = { onEvent(HomeEvent.PlaylistsClicked) },
+                                        )
+                                    }
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                        modifier = Modifier
+                                            .defaultMinSize(minHeight = spacing.touchMin)
+                                            .clip(CircleShape)
+                                            .clickable { onEvent(HomeEvent.SeeAllClicked(VideoFilter.ALL)) },
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.padding(horizontal = spacing.md),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.home_see_all),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            )
+                                        }
+                                    }
                                 }
                             }
 
-                            state.recentlyAdded.chunked(2).forEach { pair ->
+                            state.recentlyAdded.chunked(gridColumns).forEach { rowItems ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                                 ) {
-                                    pair.forEach { item ->
+                                    rowItems.forEach { item ->
                                         RecentVideoCard(
                                             item = item,
                                             isFavorite = item.id in state.favoriteIds,
@@ -415,7 +434,7 @@ fun HomeScreen(
                                             modifier = Modifier.weight(1f),
                                         )
                                     }
-                                    if (pair.size == 1) {
+                                    repeat((gridColumns - rowItems.size).coerceAtLeast(0)) {
                                         Box(modifier = Modifier.weight(1f))
                                     }
                                 }
@@ -423,76 +442,50 @@ fun HomeScreen(
                         }
                     }
 
-                    // Favorites row & Playlists shortcut matching Stitch 04-home.
-                    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.home_favorites),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                                if (state.favorites.isNotEmpty()) {
+                    if (state.favorites.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.home_favorites),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
                                     Surface(
                                         shape = CircleShape,
                                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                         modifier = Modifier
+                                            .defaultMinSize(minHeight = spacing.touchMin)
                                             .clip(CircleShape)
                                             .clickable { onEvent(HomeEvent.SeeAllClicked(VideoFilter.FAVORITES)) },
                                     ) {
-                                        Text(
-                                            text = stringResource(R.string.home_see_all),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.padding(
-                                                horizontal = spacing.md,
-                                                vertical = spacing.sm,
-                                            ),
-                                        )
+                                        Box(
+                                            modifier = Modifier.padding(horizontal = spacing.md),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.home_see_all),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        }
                                     }
-                                }
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.secondaryContainer,
-                                    modifier = Modifier
-                                        .defaultMinSize(minHeight = spacing.touchMin)
-                                        .clip(CircleShape)
-                                        .clickable { onEvent(HomeEvent.PlaylistsClicked) },
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(
-                                            horizontal = spacing.md,
-                                            vertical = spacing.sm,
-                                        ),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.home_playlists_shortcut),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        )
-                                    }
+                                    PlaylistsShortcutPill(
+                                        onClick = { onEvent(HomeEvent.PlaylistsClicked) },
+                                    )
                                 }
                             }
-                        }
 
-                        if (state.favorites.isNotEmpty()) {
-                            state.favorites.chunked(2).forEach { pair ->
+                            state.favorites.chunked(gridColumns).forEach { rowItems ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                                 ) {
-                                    pair.forEach { item ->
+                                    rowItems.forEach { item ->
                                         FavoriteCompactCard(
                                             item = item,
                                             onClick = { onEvent(HomeEvent.OpenVideo(item, state.favorites)) },
@@ -502,11 +495,20 @@ fun HomeScreen(
                                             modifier = Modifier.weight(1f),
                                         )
                                     }
-                                    if (pair.size == 1) {
+                                    repeat((gridColumns - rowItems.size).coerceAtLeast(0)) {
                                         Box(modifier = Modifier.weight(1f))
                                     }
                                 }
                             }
+                        }
+                    } else if (state.recentlyAdded.isEmpty()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                        ) {
+                            PlaylistsShortcutPill(
+                                onClick = { onEvent(HomeEvent.PlaylistsClicked) },
+                            )
                         }
                     }
                 }
@@ -524,6 +526,39 @@ fun HomeScreen(
                     onSecondaryClick = { onEvent(HomeEvent.AddFolderClicked) },
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun PlaylistsShortcutPill(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalMediaFlowSpacing.current
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = modifier
+            .defaultMinSize(minHeight = spacing.touchMin)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            Text(
+                text = stringResource(R.string.home_playlists_shortcut),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
         }
     }
 }
@@ -553,7 +588,13 @@ private fun ContinueCard(
     } else {
         0f
     }
-    val minutesLeft = ((item.durationMs - item.resumePositionMs).coerceAtLeast(0L) / 60_000L).toInt()
+    val remainingMs = (item.durationMs - item.resumePositionMs).coerceAtLeast(0L)
+    val minutesLeft = (remainingMs / 60_000L).toInt()
+    val remainingLabel = if (remainingMs in 1L..59_999L) {
+        stringResource(R.string.home_less_than_minute)
+    } else {
+        stringResource(R.string.home_minutes_left, minutesLeft)
+    }
 
     Box(modifier = modifier) {
         Surface(
@@ -565,7 +606,7 @@ private fun ContinueCard(
                     onLongClick = { menuExpanded = true },
                 ),
             shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             Column(
                 modifier = Modifier.padding(spacing.sm),
@@ -574,7 +615,7 @@ private fun ContinueCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(92.dp)
+                        .aspectRatio(16f / 9f)
                         .clip(MaterialTheme.shapes.small)
                         .background(MaterialTheme.colorScheme.surfaceContainer),
                     contentAlignment = Alignment.Center,
@@ -589,9 +630,14 @@ private fun ContinueCard(
                     }
                     Box(
                         modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.24f)),
+                    )
+                    Box(
+                        modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.92f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -602,6 +648,8 @@ private fun ContinueCard(
                     }
                     LinearProgressIndicator(
                         progress = { progress },
+                        drawStopIndicator = {},
+                        gapSize = 0.dp,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth(),
@@ -614,9 +662,11 @@ private fun ContinueCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = stringResource(R.string.home_minutes_left, minutesLeft),
+                    text = remainingLabel,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -714,7 +764,7 @@ private fun RecentVideoCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(92.dp)
+                        .aspectRatio(16f / 9f)
                         .clip(MaterialTheme.shapes.medium)
                         .background(
                             Brush.linearGradient(
@@ -751,6 +801,8 @@ private fun RecentVideoCard(
                     text = Formatters.formatDuration(item.durationMs),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

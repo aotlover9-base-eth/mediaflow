@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,6 +45,7 @@ import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -118,6 +120,9 @@ fun VideosRoute(
     onNavigateToFolders: () -> Unit = {},
     initialFilter: VideoFilter? = null,
     focusSearch: Boolean = false,
+    onConsumeInitialFilter: () -> Unit = {},
+    onConsumeFocusSearch: () -> Unit = {},
+    onSelectionModeChanged: (Boolean) -> Unit = {},
     viewModel: VideosViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -144,13 +149,21 @@ fun VideosRoute(
         viewModel.onEvent(VideosEvent.ClearSelectionClicked)
     }
 
+    LaunchedEffect(state.isSelectionMode) {
+        onSelectionModeChanged(state.isSelectionMode)
+    }
+
     LaunchedEffect(initialFilter) {
-        viewModel.setInitialFilter(initialFilter)
+        if (initialFilter != null) {
+            viewModel.setInitialFilter(initialFilter)
+            onConsumeInitialFilter()
+        }
     }
 
     LaunchedEffect(focusSearch) {
         if (focusSearch) {
             runCatching { searchFocusRequester.requestFocus() }
+            onConsumeFocusSearch()
         }
     }
 
@@ -325,10 +338,12 @@ fun VideosScreen(
                                 VideoSortOption.entries.forEach { option ->
                                     DropdownMenuItem(
                                         text = { Text(text = stringResource(option.labelRes())) },
-                                        leadingIcon = if (state.sortOption == option) {
-                                            { Icon(imageVector = Icons.Rounded.Check, contentDescription = null) }
-                                        } else {
-                                            null
+                                        leadingIcon = {
+                                            if (state.sortOption == option) {
+                                                Icon(imageVector = Icons.Rounded.Check, contentDescription = null)
+                                            } else {
+                                                Spacer(modifier = Modifier.size(24.dp))
+                                            }
                                         },
                                         onClick = { onEvent(VideosEvent.SortSelected(option)) },
                                     )
@@ -380,6 +395,24 @@ fun VideosScreen(
                 leadingIcon = {
                     Icon(imageVector = Icons.Rounded.Search, contentDescription = null)
                 },
+                trailingIcon = if (state.searchQuery.isNotEmpty()) {
+                    {
+                        IconButton(
+                            onClick = { onEvent(VideosEvent.SearchChanged("")) },
+                            modifier = Modifier.defaultMinSize(
+                                minWidth = spacing.touchMin,
+                                minHeight = spacing.touchMin,
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.cd_clear_search),
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onEvent(VideosEvent.SearchSubmitted) }),
@@ -416,19 +449,25 @@ fun VideosScreen(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier
+                                .defaultMinSize(minHeight = spacing.touchMin)
                                 .clip(CircleShape)
                                 .clickable { onEvent(VideosEvent.RecentSearchClicked(query)) },
                         ) {
-                            Text(
-                                text = query,
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.xs),
-                            )
+                            Box(
+                                modifier = Modifier.padding(horizontal = spacing.md),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = query,
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
                         }
                     }
                     TextButton(
                         onClick = { onEvent(VideosEvent.ClearRecentSearchesClicked) },
                         shape = CircleShape,
+                        modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
                     ) {
                         Text(
                             text = stringResource(R.string.videos_clear_recent),
@@ -535,7 +574,7 @@ fun VideosScreen(
 
                 state.isGridView -> {
                     LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
+                        columns = GridCells.Adaptive(minSize = 160.dp),
                         contentPadding = PaddingValues(
                             start = spacing.screenMargin,
                             end = spacing.screenMargin,
@@ -816,7 +855,10 @@ private fun VideoGridCard(
                     if (!isSelectionMode) {
                         IconButton(
                             onClick = { menuExpanded = true },
-                            modifier = Modifier.size(32.dp),
+                            modifier = Modifier.defaultMinSize(
+                                minWidth = spacing.touchMin,
+                                minHeight = spacing.touchMin,
+                            ),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.MoreVert,

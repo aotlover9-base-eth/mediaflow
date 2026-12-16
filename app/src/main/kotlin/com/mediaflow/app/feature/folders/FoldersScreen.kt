@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -197,24 +198,26 @@ fun FoldersScreen(
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Button(
-                onClick = { onEvent(FoldersEvent.AddFolderClicked) },
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-                modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.CreateNewFolder,
-                    contentDescription = null,
-                )
-                Spacer(modifier = Modifier.width(spacing.xs))
-                Text(
-                    text = stringResource(R.string.action_add_folder),
-                    style = MaterialTheme.typography.labelLarge,
-                )
+            if (state.hasFolders || !state.isAtRoot) {
+                Button(
+                    onClick = { onEvent(FoldersEvent.AddFolderClicked) },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                    modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CreateNewFolder,
+                        contentDescription = null,
+                    )
+                    Spacer(modifier = Modifier.width(spacing.xs))
+                    Text(
+                        text = stringResource(R.string.action_add_folder),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
             }
         }
 
@@ -395,7 +398,7 @@ private fun StorageSummaryCard(
     ) {
         Column(
             modifier = Modifier.padding(spacing.md),
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -419,7 +422,11 @@ private fun StorageSummaryCard(
             }
             LinearProgressIndicator(
                 progress = { usedFraction },
-                modifier = Modifier.fillMaxWidth(),
+                drawStopIndicator = {},
+                gapSize = 0.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp),
             )
             Text(
                 text = stringResource(R.string.folders_indexed_count, folderCount),
