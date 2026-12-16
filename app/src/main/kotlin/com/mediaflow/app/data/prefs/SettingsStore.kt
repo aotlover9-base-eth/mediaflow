@@ -27,10 +27,11 @@ private val Context.mediaFlowDataStore: DataStore<Preferences> by preferencesDat
  * Persists and streams typed user preferences using Jetpack DataStore.
  */
 @Singleton
-class SettingsStore @Inject constructor(
-    @ApplicationContext context: Context,
+class SettingsStore internal constructor(
+    private val dataStore: DataStore<Preferences>,
 ) {
-    private val dataStore = context.mediaFlowDataStore
+    @Inject
+    constructor(@ApplicationContext context: Context) : this(context.mediaFlowDataStore)
 
     val settings: Flow<AppSettings> = dataStore.data
         .catch { exception ->

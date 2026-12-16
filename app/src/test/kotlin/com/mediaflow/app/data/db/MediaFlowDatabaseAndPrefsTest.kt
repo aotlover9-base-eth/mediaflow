@@ -45,6 +45,9 @@ class MediaFlowDatabaseAndPrefsTest {
 
     @After
     fun tearDown() {
+        runBlocking {
+            SettingsStore(context).update { it.clear() }
+        }
         db.close()
     }
 

@@ -1,6 +1,7 @@
 package com.mediaflow.app.navigation
 
 import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.mediaflow.app.R
@@ -55,8 +56,12 @@ import com.mediaflow.app.player.engine.EngineFactory
 import com.mediaflow.app.player.engine.libvlc.LibVlcEngine
 import com.mediaflow.app.player.engine.mpv.LibMpvEngine
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -70,7 +75,9 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -78,8 +85,12 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class ShellNavigationAndViewModelsTest {
 
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
     private lateinit var context: Context
     private lateinit var db: MediaFlowDatabase
+    private lateinit var dataStoreScope: CoroutineScope
     private lateinit var settingsStore: SettingsStore
     private lateinit var thumbnailCache: ThumbnailCache
     private lateinit var playbackController: PlaybackController
@@ -97,7 +108,12 @@ class ShellNavigationAndViewModelsTest {
         db = Room.inMemoryDatabaseBuilder(context, MediaFlowDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        settingsStore = SettingsStore(context)
+        dataStoreScope = CoroutineScope(syncDispatchers.io + SupervisorJob())
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = dataStoreScope,
+            produceFile = { tempFolder.newFile("test_settings.preferences_pb") },
+        )
+        settingsStore = SettingsStore(dataStore)
         thumbnailCache = ThumbnailCache(context, syncDispatchers)
 
         val scanner = MediaStoreScanner(context, db.mediaItemDao(), syncDispatchers)
@@ -124,6 +140,7 @@ class ShellNavigationAndViewModelsTest {
     @After
     fun tearDown() {
         db.close()
+        dataStoreScope.cancel()
         Dispatchers.resetMain()
     }
 
@@ -230,21 +247,26 @@ class ShellNavigationAndViewModelsTest {
             playbackController = playbackController,
         )
 
-        val collector = launch { networkVm.uiState.collect {} }
+        val collector = launch(start = CoroutineStart.UNDISPATCHED) { networkVm.uiState.collect {} }
 
         networkVm.onEvent(NetworkEvent.AddShareClicked)
-        assertNotNull(networkVm.uiState.value.shareSheet)
+        val withShareSheet = withTimeout(2_000L) { networkVm.uiState.first { it.shareSheet != null } }
+        assertNotNull(withShareSheet.shareSheet)
         networkVm.onEvent(NetworkEvent.DismissShareSheet)
-        assertNull(networkVm.uiState.value.shareSheet)
+        val withoutShareSheet = withTimeout(2_000L) { networkVm.uiState.first { it.shareSheet == null } }
+        assertNull(withoutShareSheet.shareSheet)
 
         networkVm.onEvent(NetworkEvent.SelectTab(NetworkTab.LINKS))
-        assertEquals(NetworkTab.LINKS, networkVm.uiState.value.activeTab)
+        val linksTab = withTimeout(2_000L) { networkVm.uiState.first { it.activeTab == NetworkTab.LINKS } }
+        assertEquals(NetworkTab.LINKS, linksTab.activeTab)
 
         networkVm.onEvent(NetworkEvent.AddLinkClicked)
         networkVm.onEvent(NetworkEvent.PasteLinkUrl("https://cdn.example.com/live/master.m3u8"))
-        val linkSheet = networkVm.uiState.value.linkSheet
-        assertNotNull(linkSheet)
-        assertEquals(LinkKind.HLS, linkSheet?.detectedKind)
+        val linkSheetState = withTimeout(2_000L) {
+            networkVm.uiState.first { it.linkSheet?.detectedKind == LinkKind.HLS }
+        }
+        assertNotNull(linkSheetState.linkSheet)
+        assertEquals(LinkKind.HLS, linkSheetState.linkSheet?.detectedKind)
         collector.cancel()
     }
 
@@ -314,7 +336,7 @@ class ShellNavigationAndViewModelsTest {
             playbackController = playbackController,
         )
 
-        val collector = launch { videosVm.uiState.collect {} }
+        val collector = launch(start = CoroutineStart.UNDISPATCHED) { videosVm.uiState.collect {} }
         val initial = withTimeout(2_000L) { videosVm.uiState.first { it.videos.size == 2 } }
         assertTrue(initial.isGridView)
 
@@ -327,11 +349,13 @@ class ShellNavigationAndViewModelsTest {
         assertEquals("v1", searched.videos.first().id)
 
         videosVm.onEvent(VideosEvent.VideoLongPressed(searched.videos.first()))
-        assertTrue(videosVm.uiState.value.isSelectionMode)
-        assertEquals(setOf("v1"), videosVm.uiState.value.selectedIds)
+        val selected = withTimeout(2_000L) { videosVm.uiState.first { it.isSelectionMode } }
+        assertTrue(selected.isSelectionMode)
+        assertEquals(setOf("v1"), selected.selectedIds)
 
         videosVm.onEvent(VideosEvent.ClearSelectionClicked)
-        assertFalse(videosVm.uiState.value.isSelectionMode)
+        val cleared = withTimeout(2_000L) { videosVm.uiState.first { !it.isSelectionMode } }
+        assertFalse(cleared.isSelectionMode)
         collector.cancel()
     }
 
@@ -340,9 +364,10 @@ class ShellNavigationAndViewModelsTest {
         val imageRepo = ImageRepository(context, db.mediaItemDao(), thumbnailCache, syncDispatchers)
         val imagesVm = ImagesViewModel(context, imageRepo)
 
-        val collector = launch { imagesVm.uiState.collect {} }
+        val collector = launch(start = CoroutineStart.UNDISPATCHED) { imagesVm.uiState.collect {} }
         imagesVm.onEvent(ImagesEvent.GroupingSelected(ImageGrouping.MONTH))
-        assertEquals(ImageGrouping.MONTH, imagesVm.uiState.value.grouping)
+        val monthState = withTimeout(2_000L) { imagesVm.uiState.first { it.grouping == ImageGrouping.MONTH } }
+        assertEquals(ImageGrouping.MONTH, monthState.grouping)
 
         imagesVm.onEvent(ImagesEvent.AddFolderClicked)
         assertEquals(ImagesEffect.NavigateToFolders, withTimeout(2_000L) { imagesVm.effects.first() })
@@ -358,10 +383,11 @@ class ShellNavigationAndViewModelsTest {
     @Test
     fun onboardingViewModel_persistsLookAndCompletes() = runBlocking {
         val onboardingVm = OnboardingViewModel(settingsStore)
-        val collector = launch { onboardingVm.uiState.collect {} }
+        val collector = launch(start = CoroutineStart.UNDISPATCHED) { onboardingVm.uiState.collect {} }
 
         onboardingVm.onEvent(OnboardingEvent.NextClicked)
-        assertEquals(1, onboardingVm.uiState.value.currentPage)
+        val page1 = withTimeout(2_000L) { onboardingVm.uiState.first { it.currentPage == 1 } }
+        assertEquals(1, page1.currentPage)
 
         onboardingVm.onEvent(OnboardingEvent.SelectThemeMode(ThemeMode.DARK))
         onboardingVm.onEvent(OnboardingEvent.SelectPalette(BrandPalette.LAGOON))
@@ -392,11 +418,21 @@ class ShellNavigationAndViewModelsTest {
         }
 
         val lockVm = LockViewModel(settingsStore, hasher)
-        val collector = launch { lockVm.uiState.collect {} }
+        val collector = launch(start = CoroutineStart.UNDISPATCHED) { lockVm.uiState.collect {} }
 
-        repeat(5) {
+        repeat(5) { attempt ->
             listOf(1, 2, 3, 4).forEach { d -> lockVm.onEvent(LockEvent.DigitPressed(d)) }
             lockVm.onEvent(LockEvent.SubmitPressed)
+            val expectedRemaining = 4 - attempt
+            withTimeout(2_000L) {
+                lockVm.uiState.first {
+                    if (expectedRemaining > 0) {
+                        it.triesRemainingBeforeLockout == expectedRemaining
+                    } else {
+                        it.isLockedOut
+                    }
+                }
+            }
         }
         val lockedState = withTimeout(2_000L) { lockVm.uiState.first { it.isLockedOut } }
         assertTrue(lockedState.lockoutRemainingSeconds > 0)
