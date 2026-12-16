@@ -1,4 +1,4 @@
-# MediaFlow 0.1.2
+# MediaFlow 0.1.3
 
 - Replaced heavy opaque top/bottom player card backgrounds with translucent vertical gradient scrims.
 - Redesigned the seek bar with a slim 4dp track, crisp circular thumb, and aligned chapter ticks, plus compact glass bottom action pills.

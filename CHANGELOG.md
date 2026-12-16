@@ -4,7 +4,7 @@ All notable user-facing changes to MediaFlow are documented in this file.
 
 ## [Unreleased]
 
-## [0.1.2] - 2026-12-17
+## [0.1.3] - 2026-12-17
 - Replaced heavy opaque black player top/bottom card boxes with translucent vertical gradient scrims so video stays visible behind the controls.
 - Replaced the bulky 16dp seek slider with a sleek 4dp track, 14dp circular thumb, centered chapter ticks, and compact translucent glass action pills.
 - Hid floating chapter skip pills during active playback so center controls stay clean and unobstructed.
