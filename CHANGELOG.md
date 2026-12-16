@@ -4,6 +4,8 @@ All notable user-facing changes to MediaFlow are documented in this file.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-17
+
 ### M2–M3: Dual Engines, Picture Quality, Subtitles, Audio, Queue & Windowing
 - Added `libmpv` as a switchable playback engine alongside `libVLC` (default), with mid-playback position-preserving engine switching and automatic fallback on open failure.
 - Added live picture filters (Brightness, Contrast, Saturation, Gamma, Sharpness, Hue), presets (Standard, Vivid, Cinematic, Warm, Cool, Custom), HDR-to-SDR tone mapping curves, color matrix/range overrides, upscaling/sharpen controls, and full aspect/crop/rotate/flip/zoom/pan transforms.
