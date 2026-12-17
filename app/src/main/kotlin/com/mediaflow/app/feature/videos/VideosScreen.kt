@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -719,16 +720,9 @@ private fun VideoGridCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(96.dp)
+                        .aspectRatio(16f / 9f)
                         .clip(MaterialTheme.shapes.medium)
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.surfaceContainer,
-                                    MaterialTheme.colorScheme.surfaceContainerHighest,
-                                ),
-                            ),
-                        ),
+                        .background(MaterialTheme.colorScheme.surfaceContainer),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (bitmap != null) {
@@ -751,13 +745,14 @@ private fun VideoGridCard(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(6.dp),
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.9f),
+                            shape = MaterialTheme.shapes.extraSmall,
+                            color = Color.Black.copy(alpha = 0.72f),
                         ) {
                             Text(
                                 text = badge,
                                 style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(horizontal = spacing.sm, vertical = 2.dp),
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
                             )
                         }
                     }
@@ -798,31 +793,18 @@ private fun VideoGridCard(
                         }
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                    }
-
                     Surface(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(6.dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.9f),
+                        shape = MaterialTheme.shapes.extraSmall,
+                        color = Color.Black.copy(alpha = 0.72f),
                     ) {
                         Text(
                             text = Formatters.formatDuration(item.durationMs),
                             style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(horizontal = spacing.sm, vertical = 2.dp),
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
                         )
                     }
                 }

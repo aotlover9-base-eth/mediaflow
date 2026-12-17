@@ -71,7 +71,7 @@ enum class PlayerStyle {
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val amoledBlack: Boolean = true,
-    val colorSource: ColorSource = ColorSource.BOTH,
+    val colorSource: ColorSource = ColorSource.BRAND,
     val brandPalette: BrandPalette = BrandPalette.SUNRISE,
     val compactDensity: Boolean = false,
     val motionMode: MotionMode = MotionMode.EXPRESSIVE,

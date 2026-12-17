@@ -129,8 +129,8 @@ class SettingsStore internal constructor(
         }
         val colorSource = when (this[SettingKeys.COLOR_SOURCE]) {
             "wallpaper" -> ColorSource.WALLPAPER
-            "brand" -> ColorSource.BRAND
-            else -> ColorSource.BOTH
+            "both" -> ColorSource.BOTH
+            else -> ColorSource.BRAND
         }
         val brandPalette = when (this[SettingKeys.BRAND_PALETTE]) {
             "lagoon" -> BrandPalette.LAGOON

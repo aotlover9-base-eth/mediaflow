@@ -150,25 +150,25 @@ private fun ActionPill(
     FilledTonalButton(
         onClick = { if (enabled) onClick() else onDisabledClick?.invoke() },
         shape = shapes.pill,
-        border = BorderStroke(
-            0.5.dp,
-            if (highlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-            else Color.White.copy(alpha = 0.20f),
-        ),
+        border = if (highlighted) {
+            BorderStroke(0.5.dp, Color.White.copy(alpha = 0.45f))
+        } else {
+            null
+        },
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = when {
-                !enabled -> Color.Black.copy(alpha = 0.25f)
-                highlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
-                else -> Color.Black.copy(alpha = 0.42f)
+                !enabled -> Color.Transparent
+                highlighted -> Color.White.copy(alpha = 0.18f)
+                else -> Color.White.copy(alpha = 0.08f)
             },
             contentColor = when {
-                !enabled -> Color.White.copy(alpha = 0.45f)
-                highlighted -> MaterialTheme.colorScheme.onPrimaryContainer
-                else -> Color.White
+                !enabled -> Color.White.copy(alpha = 0.40f)
+                highlighted -> Color.White
+                else -> Color.White.copy(alpha = 0.90f)
             },
         ),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-        modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+        modifier = Modifier.defaultMinSize(minHeight = 40.dp),
     ) {
         Icon(
             imageVector = icon,

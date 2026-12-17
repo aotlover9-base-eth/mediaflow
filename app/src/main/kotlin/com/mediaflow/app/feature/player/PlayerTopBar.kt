@@ -100,7 +100,7 @@ fun PlayerTopBar(
             IconButton(
                 onClick = onBack,
                 colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = Color.White.copy(alpha = 0.14f),
+                    containerColor = Color.Transparent,
                     contentColor = Color.White,
                 ),
                 modifier = Modifier.defaultMinSize(minWidth = spacing.touchMin, minHeight = spacing.touchMin),

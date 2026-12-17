@@ -102,6 +102,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mediaflow.app.R
 import com.mediaflow.app.connections.cast.CastController
 import com.mediaflow.app.connections.cast.CastSheet
+import com.mediaflow.app.core.design.theme.LocalMediaFlowShapes
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 import com.mediaflow.app.core.design.tokens.DesignTokens
 import com.mediaflow.app.data.files.ColorMatrixOverride
@@ -942,7 +943,7 @@ private fun CenterTransportRow(
 ) {
     val spacing = LocalMediaFlowSpacing.current
     val noNextMsg = stringResource(R.string.player_no_next)
-    val playSize = if (isLandscape) spacing.xxl + spacing.md else spacing.xxl + spacing.sm
+    val playSize = if (isLandscape) spacing.xxl + spacing.sm else spacing.xxl + spacing.xs
 
     Column(
         modifier = modifier
@@ -951,9 +952,8 @@ private fun CenterTransportRow(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
-        // Core 5-button transport bar matching Stitch 10-player exports (never overflows portrait).
         Row(
-            horizontalArrangement = Arrangement.spacedBy(if (isLandscape) spacing.lg else spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(if (isLandscape) spacing.lg else spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RoundControlButton(
@@ -971,9 +971,9 @@ private fun CenterTransportRow(
             Surface(
                 onClick = onTogglePlayPause,
                 shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.62f),
+                color = Color.Black.copy(alpha = 0.44f),
                 contentColor = Color.White,
-                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
                 modifier = Modifier.size(playSize),
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -1060,11 +1060,13 @@ private fun CompactStepPill(
     onClick: () -> Unit,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
     Surface(
         onClick = onClick,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.88f),
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = shapes.pill,
+        color = Color.Black.copy(alpha = 0.52f),
+        contentColor = Color.White,
+        border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.22f)),
         modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
     ) {
         Row(
@@ -1099,8 +1101,8 @@ private fun RoundControlButton(
     IconButton(
         onClick = { if (enabled) onClick() else onDisabledClick?.invoke() },
         colors = IconButtonDefaults.iconButtonColors(
-            containerColor = Color.Black.copy(alpha = if (enabled) 0.46f else 0.32f),
-            contentColor = Color.White.copy(alpha = if (enabled) 1f else 0.55f),
+            containerColor = Color.Transparent,
+            contentColor = Color.White.copy(alpha = if (enabled) 0.96f else 0.42f),
         ),
         modifier = Modifier
             .defaultMinSize(minWidth = spacing.touchMin, minHeight = spacing.touchMin)
@@ -1120,16 +1122,18 @@ private fun HoldableFrameStepButton(
     onStep: () -> Unit,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
     val scope = rememberCoroutineScope()
     val currentOnStep by rememberUpdatedState(onStep)
 
     Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (enabled) 0.95f else 0.45f),
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = if (enabled) 1f else 0.45f),
+        shape = shapes.pill,
+        color = Color.Black.copy(alpha = if (enabled) 0.52f else 0.28f),
+        contentColor = Color.White.copy(alpha = if (enabled) 1f else 0.45f),
+        border = BorderStroke(0.5.dp, Color.White.copy(alpha = if (enabled) 0.22f else 0.1f)),
         modifier = Modifier
             .defaultMinSize(minWidth = spacing.touchMin, minHeight = spacing.touchMin)
-            .clip(CircleShape)
+            .clip(shapes.pill)
             .pointerInput(enabled) {
                 detectTapGestures(
                     onPress = {

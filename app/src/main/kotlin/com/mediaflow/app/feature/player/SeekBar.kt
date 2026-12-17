@@ -156,7 +156,7 @@ fun SeekBar(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 val totalWidth = maxWidth
-                val thumbSize = if (isScrubbing) 18.dp else 14.dp
+                val thumbSize = if (isScrubbing) 16.dp else 12.dp
                 val halfThumb = thumbSize / 2
                 val usableTrackWidth = (totalWidth - thumbSize).coerceAtLeast(1.dp)
 
@@ -227,27 +227,27 @@ fun SeekBar(
                         },
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    // Inactive slim 4dp track
+                    // Inactive slim 3dp track
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = halfThumb)
-                            .height(4.dp)
+                            .height(3.dp)
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.28f)),
                     )
 
-                    // Active slim 4dp progress track
+                    // Active slim 3dp progress track
                     Box(
                         modifier = Modifier
                             .padding(start = halfThumb)
                             .width(usableTrackWidth * fractionForRender)
-                            .height(4.dp)
+                            .height(3.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
+                            .background(Color.White),
                     )
 
-                    // Subtle chapter ticks centered along the slim 4dp track
+                    // Subtle chapter ticks centered along the slim 3dp track
                     if (duration > 0L && chapters.isNotEmpty()) {
                         chapters.forEach { chapter ->
                             if (chapter.startMs > 0L && chapter.startMs < duration) {
@@ -271,7 +271,7 @@ fun SeekBar(
                                 .offset(x = usableTrackWidth * fractionForRender)
                                 .size(thumbSize)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary),
+                                .background(Color.White),
                         )
                     }
                 }

@@ -176,8 +176,8 @@ private fun SettingsOverviewScreen(
             }
             Surface(
                 shape = shapes.pill,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ) {
                 Text(
                     text = paletteLabel,
@@ -187,10 +187,10 @@ private fun SettingsOverviewScreen(
             }
         }
 
-        // Calm tonal Palette & AMOLED quick summary card (Stitch 21)
+        // Minimal monochrome AMOLED & Palette quick summary card
         Surface(
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
             contentColor = MaterialTheme.colorScheme.onSurface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth(),
@@ -290,16 +290,16 @@ private fun SettingsOverviewScreen(
             icon = Icons.Rounded.Palette,
             title = stringResource(R.string.settings_appearance_title),
             subtitle = stringResource(R.string.settings_appearance_desc),
-            iconBg = MaterialTheme.colorScheme.primaryContainer,
-            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+            iconBg = MaterialTheme.colorScheme.surfaceContainerHigh,
+            iconTint = MaterialTheme.colorScheme.onSurface,
             onClick = { onSelectSection(SettingsSection.APPEARANCE) },
         )
         SettingsOverviewRow(
             icon = Icons.Rounded.PlayCircle,
             title = stringResource(R.string.settings_player_title),
             subtitle = stringResource(R.string.settings_player_desc),
-            iconBg = MaterialTheme.colorScheme.primaryContainer,
-            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+            iconBg = MaterialTheme.colorScheme.surfaceContainerHigh,
+            iconTint = MaterialTheme.colorScheme.onSurface,
             badgeText = if (settings.engineDefault.equals("libmpv", ignoreCase = true)) "libmpv" else "libVLC",
             onClick = { onSelectSection(SettingsSection.PLAYER) },
         )
@@ -307,8 +307,8 @@ private fun SettingsOverviewScreen(
             icon = Icons.Rounded.TouchApp,
             title = stringResource(R.string.settings_gestures_title),
             subtitle = stringResource(R.string.settings_gestures_desc),
-            iconBg = MaterialTheme.colorScheme.primaryContainer,
-            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+            iconBg = MaterialTheme.colorScheme.surfaceContainerHigh,
+            iconTint = MaterialTheme.colorScheme.onSurface,
             onClick = { onSelectSection(SettingsSection.GESTURES) },
         )
 
@@ -318,24 +318,24 @@ private fun SettingsOverviewScreen(
             icon = Icons.Rounded.VideoLibrary,
             title = stringResource(R.string.settings_library_title),
             subtitle = stringResource(R.string.settings_library_desc),
-            iconBg = MaterialTheme.colorScheme.secondaryContainer,
-            iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+            iconBg = MaterialTheme.colorScheme.surfaceContainerHigh,
+            iconTint = MaterialTheme.colorScheme.onSurface,
             onClick = { onSelectSection(SettingsSection.LIBRARY) },
         )
         SettingsOverviewRow(
             icon = Icons.Rounded.Lan,
             title = stringResource(R.string.settings_network_title),
             subtitle = stringResource(R.string.settings_network_desc),
-            iconBg = MaterialTheme.colorScheme.secondaryContainer,
-            iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+            iconBg = MaterialTheme.colorScheme.surfaceContainerHigh,
+            iconTint = MaterialTheme.colorScheme.onSurface,
             onClick = { onSelectSection(SettingsSection.NETWORK) },
         )
         SettingsOverviewRow(
             icon = Icons.Rounded.Cast,
             title = stringResource(R.string.settings_connections_title),
             subtitle = stringResource(R.string.settings_connections_desc),
-            iconBg = MaterialTheme.colorScheme.secondaryContainer,
-            iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+            iconBg = MaterialTheme.colorScheme.surfaceContainerHigh,
+            iconTint = MaterialTheme.colorScheme.onSurface,
             onClick = { onSelectSection(SettingsSection.CONNECTIONS) },
         )
 
@@ -345,8 +345,8 @@ private fun SettingsOverviewScreen(
             icon = Icons.Rounded.Lock,
             title = stringResource(R.string.settings_security_title),
             subtitle = stringResource(R.string.settings_security_desc),
-            iconBg = MaterialTheme.colorScheme.tertiaryContainer,
-            iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+            iconBg = MaterialTheme.colorScheme.surfaceContainerHigh,
+            iconTint = MaterialTheme.colorScheme.onSurface,
             badgeText = if (settings.appLockEnabled && state.hasConfiguredPin) "PIN on" else null,
             onClick = { onSelectSection(SettingsSection.SECURITY) },
         )
@@ -354,8 +354,8 @@ private fun SettingsOverviewScreen(
             icon = Icons.Rounded.Storage,
             title = stringResource(R.string.settings_data_title),
             subtitle = stringResource(R.string.settings_data_desc),
-            iconBg = MaterialTheme.colorScheme.tertiaryContainer,
-            iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+            iconBg = MaterialTheme.colorScheme.surfaceContainerHigh,
+            iconTint = MaterialTheme.colorScheme.onSurface,
             onClick = { onSelectSection(SettingsSection.DATA) },
         )
         SettingsOverviewRow(
@@ -363,15 +363,15 @@ private fun SettingsOverviewScreen(
             title = stringResource(R.string.settings_about_title),
             subtitle = stringResource(R.string.settings_about_desc),
             iconBg = MaterialTheme.colorScheme.surfaceContainerHigh,
-            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+            iconTint = MaterialTheme.colorScheme.onSurface,
             onClick = { onSelectSection(SettingsSection.ABOUT) },
         )
         SettingsOverviewRow(
             icon = Icons.Rounded.SystemUpdate,
             title = stringResource(R.string.settings_updates_title),
             subtitle = stringResource(R.string.settings_updates_desc),
-            iconBg = MaterialTheme.colorScheme.primaryContainer,
-            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+            iconBg = MaterialTheme.colorScheme.surfaceContainerHigh,
+            iconTint = MaterialTheme.colorScheme.onSurface,
             badgeText = "v${state.versionName}",
             onClick = { onSelectSection(SettingsSection.UPDATES) },
         )
@@ -500,6 +500,7 @@ private fun SettingsOverviewRow(
     badgeText: String? = null,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
@@ -522,7 +523,7 @@ private fun SettingsOverviewRow(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(CircleShape)
+                        .clip(MaterialTheme.shapes.small)
                         .background(iconBg),
                     contentAlignment = Alignment.Center,
                 ) {

@@ -73,21 +73,30 @@ fun MiniPlayerBar(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = spacing.screenMargin, vertical = spacing.xs)
-            .clip(shapes.miniPlayer)
             .clickable(
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.player_mini_expand),
                 onClick = onExpand,
             ),
-        shape = shapes.miniPlayer,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
+            if (state.durationMs > 0L) {
+                val progress = (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
+                LinearProgressIndicator(
+                    progress = { progress },
+                    drawStopIndicator = {},
+                    gapSize = 0.dp,
+                    trackColor = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.dp),
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(spacing.sm),
+                    .padding(horizontal = spacing.md, vertical = spacing.xs),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -98,16 +107,9 @@ fun MiniPlayerBar(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(width = 52.dp, height = 34.dp)
                             .clip(MaterialTheme.shapes.small)
-                            .background(
-                                Brush.linearGradient(
-                                    colors = listOf(
-                                        MaterialTheme.colorScheme.primaryContainer,
-                                        MaterialTheme.colorScheme.tertiaryContainer,
-                                    ),
-                                ),
-                            ),
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                         contentAlignment = Alignment.Center,
                     ) {
                         val loadedThumb = thumb
@@ -122,7 +124,8 @@ fun MiniPlayerBar(
                             Icon(
                                 imageVector = Icons.Rounded.Movie,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
                             )
                         }
                     }
@@ -136,7 +139,7 @@ fun MiniPlayerBar(
                         )
                         Text(
                             text = "${Formatters.formatDuration(state.positionMs)} / ${Formatters.formatDuration(state.durationMs)}",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                         )
@@ -145,33 +148,16 @@ fun MiniPlayerBar(
 
                 IconButton(
                     onClick = onTogglePlayPause,
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = spacing.touchMin, minHeight = spacing.touchMin)
-                        .clip(CircleShape),
+                    modifier = Modifier.defaultMinSize(minWidth = spacing.touchMin, minHeight = spacing.touchMin),
                 ) {
                     Icon(
                         imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         contentDescription = stringResource(
                             if (state.isPlaying) R.string.player_pause else R.string.player_play,
                         ),
+                        tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
-            }
-            if (state.durationMs > 0L) {
-                val progress = (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
-                LinearProgressIndicator(
-                    progress = { progress },
-                    drawStopIndicator = {},
-                    gapSize = 0.dp,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(2.dp),
-                )
             }
         }
     }
