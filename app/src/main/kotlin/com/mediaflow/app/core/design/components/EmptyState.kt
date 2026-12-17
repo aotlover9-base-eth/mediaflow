@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -25,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
@@ -47,17 +46,21 @@ fun EmptyState(
     secondaryEnabled: Boolean = true,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val compactHeight = LocalConfiguration.current.screenHeightDp < 520
+    val cardSize = if (compactHeight) 60.dp else 104.dp
+    val iconSize = if (compactHeight) 28.dp else 44.dp
+    val vPadding = if (compactHeight) spacing.md else spacing.xl
+    val gap = if (compactHeight) spacing.sm else spacing.md
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = spacing.screenMargin, vertical = spacing.xl),
+            .padding(horizontal = spacing.screenMargin, vertical = vPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(spacing.md, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
     ) {
         Surface(
             modifier = Modifier
-                .size(104.dp)
+                .size(cardSize)
                 .rotate(3f),
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -68,7 +71,7 @@ fun EmptyState(
                     imageVector = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(iconSize),
                 )
             }
         }
