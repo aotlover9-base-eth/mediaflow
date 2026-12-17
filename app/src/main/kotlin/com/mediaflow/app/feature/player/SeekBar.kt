@@ -82,71 +82,36 @@ fun SeekBar(
             modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(spacing.xs),
         ) {
-            if (isScrubbing || abLoop.enabled || activeChapter != null || isLiveStream) {
+            if (isScrubbing || isLiveStream) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                        if (isScrubbing) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                            ) {
-                                Text(
-                                    text = Formatters.formatDuration(shownPosMs),
-                                    style = MediaFlowMonoStyle,
-                                    modifier = Modifier.padding(horizontal = spacing.sm, vertical = 2.dp),
-                                )
-                            }
-                        }
-                        if (isLiveStream) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.player_live),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(horizontal = spacing.sm, vertical = 2.dp),
-                                )
-                            }
+                    if (isScrubbing) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ) {
+                            Text(
+                                text = Formatters.formatDuration(shownPosMs),
+                                style = MediaFlowMonoStyle,
+                                modifier = Modifier.padding(horizontal = spacing.sm, vertical = 2.dp),
+                            )
                         }
                     }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                        if (abLoop.enabled) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.85f),
-                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.player_ab_loop_badge),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(horizontal = spacing.sm, vertical = 2.dp),
-                                )
-                            }
-                        }
-                        if (activeChapter != null) {
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.Black.copy(alpha = 0.55f),
-                                contentColor = Color.White,
-                            ) {
-                                Text(
-                                    text = activeChapter.title.ifBlank {
-                                        stringResource(R.string.chapters_default_name, activeChapterIndex + 1)
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = spacing.sm, vertical = 2.dp),
-                                )
-                            }
+                    if (isLiveStream) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.player_live),
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(horizontal = spacing.sm, vertical = 2.dp),
+                            )
                         }
                     }
                 }
@@ -280,12 +245,36 @@ fun SeekBar(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = if (isLiveStream) stringResource(R.string.player_live) else Formatters.formatDuration(shownPosMs),
                     style = MediaFlowMonoStyle,
                     color = Color.White.copy(alpha = 0.9f),
                 )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (abLoop.enabled) {
+                        Text(
+                            text = stringResource(R.string.player_ab_loop_badge),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.85f),
+                        )
+                    }
+                    if (activeChapter != null) {
+                        Text(
+                            text = activeChapter.title.ifBlank {
+                                stringResource(R.string.chapters_default_name, activeChapterIndex + 1)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.75f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
                 Text(
                     text = if (isLiveStream) Formatters.formatDuration(positionMs) else Formatters.formatRemaining(shownRemainingMs),
                     style = MediaFlowMonoStyle,

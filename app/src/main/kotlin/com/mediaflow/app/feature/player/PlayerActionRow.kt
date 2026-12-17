@@ -3,6 +3,7 @@ package com.mediaflow.app.feature.player
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
@@ -62,12 +64,14 @@ fun PlayerActionRow(
 ) {
     val spacing = LocalMediaFlowSpacing.current
     val snapshotUnavailableMsg = stringResource(R.string.screenshot_disabled_reason)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-    ) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val rowMinWidth = maxWidth
+        Row(
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .widthIn(min = rowMinWidth),
+            horizontalArrangement = Arrangement.spacedBy(spacing.xs, androidx.compose.ui.Alignment.CenterHorizontally),
+        ) {
         ActionPill(
             icon = Icons.Rounded.Lock,
             label = stringResource(R.string.player_lock),
@@ -134,6 +138,7 @@ fun PlayerActionRow(
             )
         }
     }
+    }
 }
 
 @Composable
@@ -158,13 +163,13 @@ private fun ActionPill(
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = when {
                 !enabled -> Color.Transparent
-                highlighted -> Color.White.copy(alpha = 0.18f)
-                else -> Color.White.copy(alpha = 0.08f)
+                highlighted -> Color.White.copy(alpha = 0.16f)
+                else -> Color.Transparent
             },
             contentColor = when {
                 !enabled -> Color.White.copy(alpha = 0.40f)
                 highlighted -> Color.White
-                else -> Color.White.copy(alpha = 0.90f)
+                else -> Color.White.copy(alpha = 0.92f)
             },
         ),
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),

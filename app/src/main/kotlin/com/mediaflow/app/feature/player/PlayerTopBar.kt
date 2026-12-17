@@ -148,23 +148,9 @@ fun PlayerTopBar(
                     Icon(
                         imageVector = Icons.Rounded.ScreenRotation,
                         contentDescription = "${stringResource(R.string.player_orientation)}: $orientationDesc",
-                        tint = if (sessionOrientation != SessionOrientation.AUTO) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            Color.White
-                        },
+                        tint = Color.White,
                     )
                 }
-            }
-            IconButton(
-                onClick = onCast,
-                colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White),
-                modifier = Modifier.defaultMinSize(minWidth = spacing.touchMin, minHeight = spacing.touchMin),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Cast,
-                    contentDescription = stringResource(R.string.player_cast),
-                )
             }
             IconButton(
                 onClick = onPip,
@@ -193,6 +179,14 @@ fun PlayerTopBar(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false },
                     ) {
+                        PlayerMenuItem(
+                            icon = Icons.Rounded.Cast,
+                            label = stringResource(R.string.player_cast),
+                            onClick = {
+                                menuExpanded = false
+                                onCast()
+                            },
+                        )
                         if (isNarrowPortrait) {
                             PlayerMenuItem(
                                 icon = Icons.Rounded.ScreenRotation,

@@ -22,14 +22,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.defaultMinSize
@@ -47,10 +43,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.FastForward
-import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -60,12 +52,10 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -73,7 +63,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,7 +73,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -102,7 +90,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mediaflow.app.R
 import com.mediaflow.app.connections.cast.CastController
 import com.mediaflow.app.connections.cast.CastSheet
-import com.mediaflow.app.core.design.theme.LocalMediaFlowShapes
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 import com.mediaflow.app.core.design.tokens.DesignTokens
 import com.mediaflow.app.data.files.ColorMatrixOverride
@@ -116,7 +103,6 @@ import com.mediaflow.app.feature.snackbars.ScreenshotSnackbar
 import com.mediaflow.app.player.gestures.PlayerGestureCallbacks
 import com.mediaflow.app.player.gestures.PlayerGestureConfig
 import com.mediaflow.app.player.gestures.playerGestures
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -684,20 +670,15 @@ fun PlayerScreen(
                             .padding(horizontal = spacing.sm, vertical = spacing.xs),
                     )
 
-                    // Center Transport Row (Previous/Next video, Skip, Play/Pause; Frame & Chapter step when paused)
+                    // Center Transport Row (Previous/Next video, Skip, Play/Pause)
                     CenterTransportRow(
                         isPlaying = playback.isPlaying,
                         isLiveStream = uiState.isLiveStream,
                         hasNext = playback.hasNext,
-                        hasChapters = uiState.chapters.isNotEmpty(),
-                        canStepFrames = !playback.isPlaying && uiState.capabilities.supportsFrameStep,
                         skipSeconds = uiState.settings.doubleTapSeconds,
                         isLandscape = isLandscape,
-                        onPreviousChapter = onPreviousChapter,
-                        onNextChapter = onNextChapter,
                         onPrevious = onPrevious,
                         onSkipBack = { onSkipBy(-uiState.settings.doubleTapSeconds) },
-                        onStepFrame = onStepFrame,
                         onTogglePlayPause = onTogglePlayPause,
                         onSkipForward = { onSkipBy(uiState.settings.doubleTapSeconds) },
                         onNext = onNext,
@@ -920,21 +901,15 @@ fun PlayerScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CenterTransportRow(
     isPlaying: Boolean,
     isLiveStream: Boolean,
     hasNext: Boolean,
-    hasChapters: Boolean,
-    canStepFrames: Boolean,
     skipSeconds: Int,
     isLandscape: Boolean,
-    onPreviousChapter: () -> Unit,
-    onNextChapter: () -> Unit,
     onPrevious: () -> Unit,
     onSkipBack: () -> Unit,
-    onStepFrame: (Boolean) -> Unit,
     onTogglePlayPause: () -> Unit,
     onSkipForward: () -> Unit,
     onNext: () -> Unit,
@@ -945,147 +920,64 @@ private fun CenterTransportRow(
     val noNextMsg = stringResource(R.string.player_no_next)
     val playSize = if (isLandscape) spacing.xxl + spacing.sm else spacing.xxl + spacing.xs
 
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = spacing.sm),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(
+            space = if (isLandscape) spacing.xl else spacing.xs,
+            alignment = Alignment.CenterHorizontally,
+        ),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(if (isLandscape) spacing.lg else spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        RoundControlButton(
+            icon = Icons.Rounded.SkipPrevious,
+            contentDescription = stringResource(R.string.player_previous),
+            onClick = onPrevious,
+        )
+        if (!isLiveStream) {
             RoundControlButton(
-                icon = Icons.Rounded.SkipPrevious,
-                contentDescription = stringResource(R.string.player_previous),
-                onClick = onPrevious,
+                icon = Icons.Rounded.Replay10,
+                contentDescription = stringResource(R.string.player_skip_back, skipSeconds),
+                onClick = onSkipBack,
             )
-            if (!isLiveStream) {
-                RoundControlButton(
-                    icon = Icons.Rounded.Replay10,
-                    contentDescription = stringResource(R.string.player_skip_back, skipSeconds),
-                    onClick = onSkipBack,
+        }
+        Surface(
+            onClick = onTogglePlayPause,
+            shape = CircleShape,
+            color = Color.Black.copy(alpha = 0.44f),
+            contentColor = Color.White,
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
+            modifier = Modifier.size(playSize),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = stringResource(
+                        if (isPlaying) R.string.player_pause else R.string.player_play,
+                    ),
+                    modifier = Modifier.size(spacing.xl),
                 )
             }
-            Surface(
-                onClick = onTogglePlayPause,
-                shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.44f),
-                contentColor = Color.White,
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
-                modifier = Modifier.size(playSize),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = stringResource(
-                            if (isPlaying) R.string.player_pause else R.string.player_play,
-                        ),
-                        modifier = Modifier.size(spacing.xl),
-                    )
-                }
-            }
-            if (!isLiveStream) {
-                RoundControlButton(
-                    icon = Icons.Rounded.Forward10,
-                    contentDescription = stringResource(R.string.player_skip_forward, skipSeconds),
-                    onClick = onSkipForward,
-                )
-            }
+        }
+        if (!isLiveStream) {
             RoundControlButton(
-                icon = Icons.Rounded.SkipNext,
-                contentDescription = if (hasNext) {
-                    stringResource(R.string.player_next)
-                } else {
-                    noNextMsg
-                },
-                enabled = hasNext,
-                onDisabledClick = { onShowDisabledReason(noNextMsg) },
-                onClick = onNext,
+                icon = Icons.Rounded.Forward10,
+                contentDescription = stringResource(R.string.player_skip_forward, skipSeconds),
+                onClick = onSkipForward,
             )
         }
-
-        val showFrameStep = !isPlaying && !isLiveStream
-        val showChapterStep = hasChapters && !isPlaying && !isLiveStream && !isLandscape
-        if (showFrameStep || showChapterStep) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(spacing.xs),
-            ) {
-                if (showChapterStep) {
-                    CompactStepPill(
-                        icon = Icons.Rounded.FastRewind,
-                        label = stringResource(R.string.player_prev_chapter_short),
-                        contentDescription = stringResource(R.string.player_prev_chapter),
-                        onClick = onPreviousChapter,
-                    )
-                }
-                if (showFrameStep) {
-                    HoldableFrameStepButton(
-                        icon = Icons.Rounded.ChevronLeft,
-                        label = stringResource(R.string.player_frame_step_back_short),
-                        contentDescription = stringResource(R.string.player_prev_frame),
-                        enabled = canStepFrames,
-                        leadingIcon = true,
-                        onStep = { onStepFrame(false) },
-                    )
-                    HoldableFrameStepButton(
-                        icon = Icons.Rounded.ChevronRight,
-                        label = stringResource(R.string.player_frame_step_forward_short),
-                        contentDescription = stringResource(R.string.player_next_frame),
-                        enabled = canStepFrames,
-                        leadingIcon = false,
-                        onStep = { onStepFrame(true) },
-                    )
-                }
-                if (showChapterStep) {
-                    CompactStepPill(
-                        icon = Icons.Rounded.FastForward,
-                        label = stringResource(R.string.player_next_chapter_short),
-                        contentDescription = stringResource(R.string.player_next_chapter),
-                        onClick = onNextChapter,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CompactStepPill(
-    icon: ImageVector,
-    label: String,
-    contentDescription: String,
-    onClick: () -> Unit,
-) {
-    val spacing = LocalMediaFlowSpacing.current
-    val shapes = LocalMediaFlowShapes.current
-    Surface(
-        onClick = onClick,
-        shape = shapes.pill,
-        color = Color.Black.copy(alpha = 0.52f),
-        contentColor = Color.White,
-        border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.22f)),
-        modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                modifier = Modifier.size(spacing.md),
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-                softWrap = false,
-            )
-        }
+        RoundControlButton(
+            icon = Icons.Rounded.SkipNext,
+            contentDescription = if (hasNext) {
+                stringResource(R.string.player_next)
+            } else {
+                noNextMsg
+            },
+            enabled = hasNext,
+            onDisabledClick = { onShowDisabledReason(noNextMsg) },
+            onClick = onNext,
+        )
     }
 }
 
@@ -1109,82 +1001,6 @@ private fun RoundControlButton(
             .clip(CircleShape),
     ) {
         Icon(imageVector = icon, contentDescription = contentDescription)
-    }
-}
-
-@Composable
-private fun HoldableFrameStepButton(
-    icon: ImageVector,
-    label: String,
-    contentDescription: String,
-    enabled: Boolean,
-    leadingIcon: Boolean,
-    onStep: () -> Unit,
-) {
-    val spacing = LocalMediaFlowSpacing.current
-    val shapes = LocalMediaFlowShapes.current
-    val scope = rememberCoroutineScope()
-    val currentOnStep by rememberUpdatedState(onStep)
-
-    Surface(
-        shape = shapes.pill,
-        color = Color.Black.copy(alpha = if (enabled) 0.52f else 0.28f),
-        contentColor = Color.White.copy(alpha = if (enabled) 1f else 0.45f),
-        border = BorderStroke(0.5.dp, Color.White.copy(alpha = if (enabled) 0.22f else 0.1f)),
-        modifier = Modifier
-            .defaultMinSize(minWidth = spacing.touchMin, minHeight = spacing.touchMin)
-            .clip(shapes.pill)
-            .pointerInput(enabled) {
-                detectTapGestures(
-                    onPress = {
-                        var didAutoRepeat = false
-                        val repeatJob = if (enabled) {
-                            scope.launch {
-                                delay(500L)
-                                didAutoRepeat = true
-                                while (true) {
-                                    currentOnStep()
-                                    delay(250L)
-                                }
-                            }
-                        } else {
-                            null
-                        }
-                        val released = tryAwaitRelease()
-                        repeatJob?.cancel()
-                        if (released && !didAutoRepeat) {
-                            currentOnStep()
-                        }
-                    },
-                )
-            },
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-        ) {
-            if (leadingIcon) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = contentDescription,
-                    modifier = Modifier.size(spacing.md),
-                )
-            }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-                softWrap = false,
-            )
-            if (!leadingIcon) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = contentDescription,
-                    modifier = Modifier.size(spacing.md),
-                )
-            }
-        }
     }
 }
 
