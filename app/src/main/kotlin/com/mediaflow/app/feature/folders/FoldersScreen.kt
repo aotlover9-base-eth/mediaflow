@@ -363,6 +363,10 @@ fun FoldersScreen(
         }
 
         // Top 2-button mode switch: Device folders vs Custom path-only folders
+        val segmentColors = SegmentedButtonDefaults.colors(
+            activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
         SingleChoiceSegmentedButtonRow(
             modifier = Modifier
                 .fillMaxWidth()
@@ -372,6 +376,7 @@ fun FoldersScreen(
                 selected = state.mode == FoldersBrowserMode.SYSTEM,
                 onClick = { onEvent(FoldersEvent.SwitchMode(FoldersBrowserMode.SYSTEM)) },
                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                colors = segmentColors,
                 icon = {
                     Icon(
                         imageVector = Icons.Rounded.SdStorage,
@@ -385,6 +390,7 @@ fun FoldersScreen(
                 selected = state.mode == FoldersBrowserMode.CUSTOM,
                 onClick = { onEvent(FoldersEvent.SwitchMode(FoldersBrowserMode.CUSTOM)) },
                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                colors = segmentColors,
                 icon = {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,

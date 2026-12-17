@@ -562,13 +562,14 @@ fun PlaylistNameDialog(
 ) {
     val spacing = LocalMediaFlowSpacing.current
     var name by remember(initialName) { mutableStateOf(initialName) }
+    var hasEdited by remember(initialName) { mutableStateOf(false) }
     val validation = remember(name, existingNames, currentName) {
         PlaylistRepository.validateName(name, existingNames, currentName)
     }
     val errorText = when (validation) {
         PlaylistNameValidation.Valid -> null
         is PlaylistNameValidation.Invalid -> when (validation.error) {
-            PlaylistNameError.EMPTY -> stringResource(R.string.playlists_error_empty)
+            PlaylistNameError.EMPTY -> if (hasEdited) stringResource(R.string.playlists_error_empty) else null
             PlaylistNameError.TOO_LONG -> stringResource(R.string.playlists_error_length)
             PlaylistNameError.DUPLICATE -> stringResource(R.string.playlists_error_duplicate)
         }
@@ -590,7 +591,10 @@ fun PlaylistNameDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                     OutlinedTextField(
                         value = name,
-                        onValueChange = { name = it },
+                        onValueChange = {
+                            hasEdited = true
+                            name = it
+                        },
                         label = { Text(text = stringResource(R.string.playlists_name_hint)) },
                         isError = errorText != null,
                         singleLine = true,

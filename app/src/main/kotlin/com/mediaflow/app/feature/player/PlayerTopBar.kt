@@ -139,18 +139,16 @@ fun PlayerTopBar(
                 SessionOrientation.PORTRAIT -> stringResource(R.string.player_orientation_portrait)
                 SessionOrientation.LANDSCAPE -> stringResource(R.string.player_orientation_landscape)
             }
-            if (!isNarrowPortrait) {
-                IconButton(
-                    onClick = onCycleOrientation,
-                    colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White),
-                    modifier = Modifier.defaultMinSize(minWidth = spacing.touchMin, minHeight = spacing.touchMin),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ScreenRotation,
-                        contentDescription = "${stringResource(R.string.player_orientation)}: $orientationDesc",
-                        tint = Color.White,
-                    )
-                }
+            IconButton(
+                onClick = onCycleOrientation,
+                colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White),
+                modifier = Modifier.defaultMinSize(minWidth = spacing.touchMin, minHeight = spacing.touchMin),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ScreenRotation,
+                    contentDescription = "${stringResource(R.string.player_orientation)}: $orientationDesc",
+                    tint = Color.White,
+                )
             }
             IconButton(
                 onClick = onPip,

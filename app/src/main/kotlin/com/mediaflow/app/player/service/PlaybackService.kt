@@ -52,7 +52,9 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         val adapter = MediaSessionPlayerAdapter(mainLooper, controller)
         playerAdapter = adapter
-        mediaSession = MediaSession.Builder(this, adapter).build()
+        mediaSession = MediaSession.Builder(this, adapter)
+            .setId("mediaflow_playback_session")
+            .build()
         setMediaNotificationProvider(PlaybackNotificationProvider(this))
 
         ContextCompat.registerReceiver(

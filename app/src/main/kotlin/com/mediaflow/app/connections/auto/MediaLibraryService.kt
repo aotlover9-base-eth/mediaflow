@@ -108,7 +108,9 @@ class MediaLibraryService : AndroidXMediaLibraryService() {
         super.onCreate()
         val adapter = MediaSessionPlayerAdapter(mainLooper, controller)
         playerAdapter = adapter
-        mediaLibrarySession = MediaLibrarySession.Builder(this, adapter, libraryCallback).build()
+        mediaLibrarySession = MediaLibrarySession.Builder(this, adapter, libraryCallback)
+            .setId("mediaflow_library_session")
+            .build()
         setMediaNotificationProvider(PlaybackNotificationProvider(this))
 
         stateJob = serviceScope.launch {

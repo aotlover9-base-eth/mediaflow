@@ -120,7 +120,13 @@ fun SettingsRoute(
             state = state,
             viewModel = viewModel,
             onBack = onBack,
-            onSelectSection = { section -> activeSection = section },
+            onSelectSection = { section ->
+                if (section == SettingsSection.ABOUT) {
+                    onOpenAbout()
+                } else {
+                    activeSection = section
+                }
+            },
             onCheckUpdates = onOpenUpdates,
             modifier = modifier,
         )
@@ -226,7 +232,7 @@ private fun SettingsOverviewScreen(
                     horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                 ) {
                     val palettes = listOf(
-                        Triple(BrandPalette.SUNRISE, R.string.pref_palette_sunrise, DesignTokens.SunriseLight.primary),
+                        Triple(BrandPalette.SUNRISE, R.string.pref_palette_sunrise, MaterialTheme.colorScheme.onSurfaceVariant),
                         Triple(BrandPalette.LAGOON, R.string.pref_palette_lagoon, DesignTokens.LagoonLight.primary),
                         Triple(BrandPalette.BERRY, R.string.pref_palette_berry, DesignTokens.BerryLight.primary),
                     )

@@ -103,7 +103,9 @@ fun CastSheet(
                         style = MaterialTheme.typography.headlineSmall,
                     )
                 }
-                if (state.wifiConnected && !state.isScanning) {
+                if (state.wifiConnected && !state.isScanning &&
+                    !(state.hasScannedOnce && state.devices.isEmpty())
+                ) {
                     FilledTonalButton(
                         onClick = { castController.scanDevices() },
                         shape = CircleShape,

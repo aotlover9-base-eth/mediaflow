@@ -73,6 +73,8 @@ fun SettingsSwitchRow(
 ) {
     val spacing = LocalMediaFlowSpacing.current
     Surface(
+        onClick = { onCheckedChange(!checked) },
+        enabled = enabled,
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier.fillMaxWidth(),
