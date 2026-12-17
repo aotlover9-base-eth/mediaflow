@@ -408,6 +408,7 @@ fun FoldersScreen(
                 )
             } else {
                 StatusBanner(
+                    icon = Icons.Rounded.FolderSpecial,
                     message = stringResource(R.string.folders_custom_banner_note),
                     modifier = Modifier.padding(
                         horizontal = spacing.screenMargin,
