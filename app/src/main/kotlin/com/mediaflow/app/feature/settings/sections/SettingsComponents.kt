@@ -589,7 +589,6 @@ fun CornerRoundnessControllerCard(
                         }
                     },
                     valueRange = 0f..100f,
-                    steps = 19,
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(

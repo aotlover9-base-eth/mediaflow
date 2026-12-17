@@ -200,7 +200,7 @@ class FolderRepository @Inject constructor(
 
     suspend fun scanAllSystemMedia(excludedFolders: Set<String> = emptySet()): List<SystemMediaFile> =
         withContext(dispatchers.io) {
-            val noMediaDirs = HashSet<String>()
+            val noMediaDirs = HashMap<String, Boolean>()
             val videos = querySystemMediaTable(
                 tableUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
                 defaultMime = "video/mp4",
@@ -408,7 +408,7 @@ class FolderRepository @Inject constructor(
         relPathColName: String,
         bucketColName: String,
         excludedFolders: Set<String>,
-        noMediaDirs: MutableSet<String>,
+        noMediaDirs: MutableMap<String, Boolean>,
     ): List<SystemMediaFile> {
         val items = ArrayList<SystemMediaFile>()
         val projection = arrayOf(
@@ -459,12 +459,12 @@ class FolderRepository @Inject constructor(
         return items
     }
 
-    private fun isNoMediaPath(relativePath: String, cache: MutableSet<String>): Boolean {
-        if (relativePath in cache) return true
+    private fun isNoMediaPath(relativePath: String, cache: MutableMap<String, Boolean>): Boolean {
+        cache[relativePath]?.let { return it }
         val hasNoMedia = runCatching {
             File(File("/storage/emulated/0", relativePath), ".nomedia").exists()
         }.getOrDefault(false)
-        if (hasNoMedia) cache.add(relativePath)
+        cache[relativePath] = hasNoMedia
         return hasNoMedia
     }
 

@@ -516,16 +516,6 @@ fun FoldersScreen(
         }
 
         when {
-            !state.hasFolders && state.isAtRoot -> {
-                EmptyState(
-                    icon = Icons.Rounded.FolderOpen,
-                    title = stringResource(R.string.folders_empty_title),
-                    body = stringResource(R.string.folders_empty_body),
-                    primaryLabel = stringResource(R.string.action_add_folder),
-                    onPrimaryClick = { onEvent(FoldersEvent.AddFolderClicked) },
-                )
-            }
-
             state.isLoading && state.entries.isEmpty() && state.systemSubfolders.isEmpty() -> {
                 Column(
                     modifier = Modifier.padding(horizontal = spacing.screenMargin, vertical = spacing.sm),
@@ -539,6 +529,16 @@ fun FoldersScreen(
                         )
                     }
                 }
+            }
+
+            !state.hasFolders && state.isAtRoot -> {
+                EmptyState(
+                    icon = Icons.Rounded.FolderOpen,
+                    title = stringResource(R.string.folders_empty_title),
+                    body = stringResource(R.string.folders_empty_body),
+                    primaryLabel = stringResource(R.string.action_add_folder),
+                    onPrimaryClick = { onEvent(FoldersEvent.AddFolderClicked) },
+                )
             }
 
             state.systemSubfolders.isEmpty() && state.entries.isEmpty() && (!state.isAtRoot || state.grants.isEmpty()) -> {
@@ -1091,13 +1091,20 @@ private fun SystemFolderRow(
     val spacing = LocalMediaFlowSpacing.current
     var menuExpanded by remember { mutableStateOf(false) }
 
+    val videoLabel = if (folder.videoCount == 1) {
+        stringResource(R.string.folders_system_video_one)
+    } else {
+        stringResource(R.string.folders_system_video_count, folder.videoCount)
+    }
+    val imageLabel = if (folder.imageCount == 1) {
+        stringResource(R.string.folders_system_image_one)
+    } else {
+        stringResource(R.string.folders_system_image_count, folder.imageCount)
+    }
     val countLabel = when {
-        folder.videoCount > 0 && folder.imageCount > 0 ->
-            stringResource(R.string.folders_system_count_summary, folder.videoCount, folder.imageCount)
-        folder.videoCount > 0 ->
-            stringResource(R.string.folders_system_video_count, folder.videoCount)
-        else ->
-            stringResource(R.string.folders_system_image_count, folder.imageCount)
+        folder.videoCount > 0 && folder.imageCount > 0 -> "$videoLabel · $imageLabel"
+        folder.videoCount > 0 -> videoLabel
+        else -> imageLabel
     }
 
     Surface(

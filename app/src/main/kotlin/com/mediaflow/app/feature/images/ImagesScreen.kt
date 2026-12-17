@@ -665,7 +665,11 @@ private fun AlbumGridCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = stringResource(R.string.images_photo_count, album.count),
+                text = if (album.count == 1) {
+                    stringResource(R.string.images_photo_one)
+                } else {
+                    stringResource(R.string.images_photo_count, album.count)
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

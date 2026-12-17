@@ -54,7 +54,10 @@
     <string name="folders_external_header">External folders</string>
     <string name="folders_system_count_summary">%1$d videos · %2$d images</string>
     <string name="folders_system_video_count">%1$d videos</string>
+    <string name="folders_system_video_one">1 video</string>
     <string name="folders_system_image_count">%1$d images</string>
+    <string name="folders_system_image_one">1 image</string>
+    <string name="images_photo_one">1 photo</string>
     <string name="folders_custom_new">New folder</string>
     <string name="folders_custom_new_subfolder">Subfolder</string>
     <string name="folders_custom_add_files">Add paths</string>

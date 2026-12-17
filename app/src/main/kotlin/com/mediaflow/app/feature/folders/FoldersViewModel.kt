@@ -272,7 +272,7 @@ class FoldersViewModel @Inject constructor(
                 totalCount = if (inSafGrant) browser.totalCount else activeEntries.size,
                 pageIndex = if (inSafGrant) browser.pageIndex else 0,
                 hasMore = if (inSafGrant) browser.hasMore else false,
-                isLoading = browser.isLoading,
+                isLoading = browser.isLoading || browser.isSystemScanning,
                 isCurrentGrantRevoked = browser.isCurrentGrantRevoked,
                 isCurrentReadOnly = browser.isCurrentReadOnly,
                 showAllFiles = settings.showAllFiles,
@@ -313,14 +313,19 @@ class FoldersViewModel @Inject constructor(
 
     fun refreshStorageAndGrants() {
         viewModelScope.launch {
-            _storageSummary.value = folderRepository.getStorageSummary()
-            val excluded = settingsStore.settings.first().excludedFolders
-            _systemMedia.value = folderRepository.scanAllSystemMedia(excluded)
-            val current = _grantStates.value
-            if (current.isNotEmpty()) {
-                _grantStates.value = current.map { gs ->
-                    gs.copy(isRevoked = folderRepository.isGrantRevoked(gs.grant.treeUri))
+            _browserState.update { it.copy(isSystemScanning = true) }
+            try {
+                _storageSummary.value = folderRepository.getStorageSummary()
+                val excluded = settingsStore.settings.first().excludedFolders
+                _systemMedia.value = folderRepository.scanAllSystemMedia(excluded)
+                val current = _grantStates.value
+                if (current.isNotEmpty()) {
+                    _grantStates.value = current.map { gs ->
+                        gs.copy(isRevoked = folderRepository.isGrantRevoked(gs.grant.treeUri))
+                    }
                 }
+            } finally {
+                _browserState.update { it.copy(isSystemScanning = false) }
             }
         }
     }
@@ -856,6 +861,7 @@ class FoldersViewModel @Inject constructor(
         val pageIndex: Int = 0,
         val hasMore: Boolean = false,
         val isLoading: Boolean = false,
+        val isSystemScanning: Boolean = false,
         val isCurrentGrantRevoked: Boolean = false,
         val isCurrentReadOnly: Boolean = false,
         val infoTarget: FolderEntry? = null,

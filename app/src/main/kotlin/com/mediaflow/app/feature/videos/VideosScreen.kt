@@ -299,9 +299,6 @@ fun VideosScreen(
                     ) {
                         IconButton(
                             onClick = { onEvent(VideosEvent.ToggleLayoutClicked) },
-                            colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            ),
                             modifier = Modifier.defaultMinSize(
                                 minWidth = spacing.touchMin,
                                 minHeight = spacing.touchMin,
@@ -320,9 +317,6 @@ fun VideosScreen(
                         Box {
                             IconButton(
                                 onClick = { onEvent(VideosEvent.SortMenuExpandedChanged(true)) },
-                                colors = IconButtonDefaults.iconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                ),
                                 modifier = Modifier.defaultMinSize(
                                     minWidth = spacing.touchMin,
                                     minHeight = spacing.touchMin,
@@ -356,9 +350,6 @@ fun VideosScreen(
 
                         IconButton(
                             onClick = { onEvent(VideosEvent.ToggleSelectionModeClicked) },
-                            colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            ),
                             modifier = Modifier.defaultMinSize(
                                 minWidth = spacing.touchMin,
                                 minHeight = spacing.touchMin,
