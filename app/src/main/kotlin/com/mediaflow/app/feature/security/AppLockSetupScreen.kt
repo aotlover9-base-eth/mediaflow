@@ -170,6 +170,7 @@ class AppLockSetupViewModel @Inject constructor(
                 prefs[SettingKeys.PIN_HASH] = hashed.hashBase64
                 prefs[SettingKeys.PIN_SALT] = hashed.saltBase64
                 prefs[SettingKeys.PIN_ITERATIONS] = hashed.iterations
+                prefs[SettingKeys.PIN_LENGTH] = form.newPin.length
                 prefs[SettingKeys.PIN_FAILED_COUNT] = 0
                 prefs[SettingKeys.PIN_LOCKOUT_UNTIL_MS] = 0L
                 prefs[SettingKeys.APP_LOCK_ENABLED] = true
@@ -195,6 +196,7 @@ class AppLockSetupViewModel @Inject constructor(
             settingsStore.update { prefs ->
                 prefs.remove(SettingKeys.PIN_HASH)
                 prefs.remove(SettingKeys.PIN_SALT)
+                prefs.remove(SettingKeys.PIN_LENGTH)
                 prefs[SettingKeys.PIN_FAILED_COUNT] = 0
                 prefs[SettingKeys.PIN_LOCKOUT_UNTIL_MS] = 0L
                 prefs[SettingKeys.APP_LOCK_ENABLED] = false

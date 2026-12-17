@@ -25,6 +25,13 @@ fun NetworkSettingsSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
+        SettingsSwitchRow(
+            title = stringResource(R.string.pref_show_network_tab),
+            helper = stringResource(R.string.pref_show_network_tab_desc),
+            checked = settings.showNetworkTab,
+            onCheckedChange = viewModel::setShowNetworkTab,
+        )
+
         SettingsChipRow(
             title = stringResource(R.string.pref_network_timeout),
             options = listOf(10 to "10 s", 20 to "20 s", 30 to "30 s"),

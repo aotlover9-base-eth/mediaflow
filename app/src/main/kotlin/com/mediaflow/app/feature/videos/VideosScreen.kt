@@ -96,6 +96,7 @@ import com.mediaflow.app.R
 import com.mediaflow.app.core.common.Formatters
 import com.mediaflow.app.core.design.components.EmptyState
 import com.mediaflow.app.core.design.components.SkeletonPlaceholder
+import com.mediaflow.app.core.design.theme.LocalMediaFlowShapes
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 import com.mediaflow.app.core.permissions.MediaPermissionState
 import com.mediaflow.app.core.permissions.PermissionHelper
@@ -264,6 +265,7 @@ fun VideosScreen(
     searchFocusRequester: FocusRequester = remember { FocusRequester() },
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             if (state.isSelectionMode) {
@@ -416,7 +418,7 @@ fun VideosScreen(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onEvent(VideosEvent.SearchSubmitted) }),
-                shape = CircleShape,
+                shape = shapes.pill,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -446,11 +448,11 @@ fun VideosScreen(
                     )
                     state.recentSearches.forEach { query ->
                         Surface(
-                            shape = CircleShape,
+                            shape = shapes.pill,
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier
                                 .defaultMinSize(minHeight = spacing.touchMin)
-                                .clip(CircleShape)
+                                .clip(shapes.pill)
                                 .clickable { onEvent(VideosEvent.RecentSearchClicked(query)) },
                         ) {
                             Box(
@@ -466,7 +468,7 @@ fun VideosScreen(
                     }
                     TextButton(
                         onClick = { onEvent(VideosEvent.ClearRecentSearchesClicked) },
-                        shape = CircleShape,
+                        shape = shapes.pill,
                         modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
                     ) {
                         Text(

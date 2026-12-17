@@ -17,9 +17,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +27,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -78,6 +81,7 @@ import com.mediaflow.app.core.common.Formatters
 import com.mediaflow.app.core.design.components.EmptyState
 import com.mediaflow.app.core.design.components.SkeletonPlaceholder
 import com.mediaflow.app.core.design.components.StatusBanner
+import com.mediaflow.app.core.design.theme.LocalMediaFlowShapes
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 import com.mediaflow.app.core.permissions.MediaPermissionState
 import com.mediaflow.app.core.permissions.PermissionHelper
@@ -181,6 +185,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
     val gridColumns = if (LocalConfiguration.current.screenWidthDp >= 600) 3 else 2
     Column(
         modifier = modifier
@@ -343,29 +348,39 @@ fun HomeScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                                ) {
-                                    val visibleContinue = state.continueWatching.take(gridColumns)
-                                    visibleContinue.forEach { item ->
-                                        ContinueCard(
-                                            item = item,
-                                            isFavorite = item.id in state.favoriteIds,
-                                            loadThumbnail = loadThumbnail,
-                                            onClick = {
-                                                onEvent(HomeEvent.OpenVideo(item, state.continueWatching))
-                                            },
-                                            onAddToQueue = { onEvent(HomeEvent.AddToQueue(item)) },
-                                            onToggleFavorite = { onEvent(HomeEvent.ToggleFavorite(item)) },
-                                            onOpenInfo = { onEvent(HomeEvent.OpenInfo(item)) },
-                                            onHideFromContinue = { onEvent(HomeEvent.HideFromContinue(item)) },
-                                            onMarkWatched = { onEvent(HomeEvent.MarkAsWatched(item)) },
-                                            modifier = Modifier.weight(1f),
-                                        )
+                                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                    val gap = spacing.sm
+                                    val hasMoreThanGrid = state.continueWatching.size > gridColumns
+                                    val cardWidth = if (hasMoreThanGrid) {
+                                        ((maxWidth - gap * gridColumns) / (gridColumns + 0.18f))
+                                            .coerceAtLeast(136.dp)
+                                    } else {
+                                        ((maxWidth - gap * (gridColumns - 1)) / gridColumns)
+                                            .coerceAtLeast(136.dp)
                                     }
-                                    repeat((gridColumns - visibleContinue.size).coerceAtLeast(0)) {
-                                        Spacer(modifier = Modifier.weight(1f))
+                                    LazyRow(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(gap),
+                                    ) {
+                                        items(
+                                            items = state.continueWatching,
+                                            key = { it.id },
+                                        ) { item ->
+                                            ContinueCard(
+                                                item = item,
+                                                isFavorite = item.id in state.favoriteIds,
+                                                loadThumbnail = loadThumbnail,
+                                                onClick = {
+                                                    onEvent(HomeEvent.OpenVideo(item, state.continueWatching))
+                                                },
+                                                onAddToQueue = { onEvent(HomeEvent.AddToQueue(item)) },
+                                                onToggleFavorite = { onEvent(HomeEvent.ToggleFavorite(item)) },
+                                                onOpenInfo = { onEvent(HomeEvent.OpenInfo(item)) },
+                                                onHideFromContinue = { onEvent(HomeEvent.HideFromContinue(item)) },
+                                                onMarkWatched = { onEvent(HomeEvent.MarkAsWatched(item)) },
+                                                modifier = Modifier.width(cardWidth),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -394,11 +409,11 @@ fun HomeScreen(
                                         )
                                     }
                                     Surface(
-                                        shape = CircleShape,
+                                        shape = shapes.pill,
                                         color = MaterialTheme.colorScheme.secondaryContainer,
                                         modifier = Modifier
                                             .defaultMinSize(minHeight = spacing.touchMin)
-                                            .clip(CircleShape)
+                                            .clip(shapes.pill)
                                             .clickable { onEvent(HomeEvent.SeeAllClicked(VideoFilter.ALL)) },
                                     ) {
                                         Box(
@@ -456,11 +471,11 @@ fun HomeScreen(
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
                                     Surface(
-                                        shape = CircleShape,
+                                        shape = shapes.pill,
                                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                         modifier = Modifier
                                             .defaultMinSize(minHeight = spacing.touchMin)
-                                            .clip(CircleShape)
+                                            .clip(shapes.pill)
                                             .clickable { onEvent(HomeEvent.SeeAllClicked(VideoFilter.FAVORITES)) },
                                     ) {
                                         Box(
@@ -536,12 +551,13 @@ private fun PlaylistsShortcutPill(
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
     Surface(
-        shape = CircleShape,
+        shape = shapes.pill,
         color = MaterialTheme.colorScheme.secondaryContainer,
         modifier = modifier
             .defaultMinSize(minHeight = spacing.touchMin)
-            .clip(CircleShape)
+            .clip(shapes.pill)
             .clickable(onClick = onClick),
     ) {
         Row(

@@ -261,6 +261,49 @@ fun ImageViewerScreen(
             .fillMaxSize()
             .background(DesignTokens.Amoled.surface),
     ) {
+        val loadedStatic = state.loadedImage as? LoadedImage.Static
+        val loadedAnimated = state.loadedImage as? LoadedImage.Animated
+        val sourceW = when {
+            loadedStatic != null -> loadedStatic.bitmap.width.toFloat()
+            loadedAnimated != null -> loadedAnimated.width.toFloat()
+            else -> (state.currentImage?.width ?: 0).toFloat()
+        }
+        val sourceH = when {
+            loadedStatic != null -> loadedStatic.bitmap.height.toFloat()
+            loadedAnimated != null -> loadedAnimated.height.toFloat()
+            else -> (state.currentImage?.height ?: 0).toFloat()
+        }
+        val rotatedQuarterTurn = (state.rotationDegrees % 180) != 0
+        val cw = containerSize.width.toFloat()
+        val ch = containerSize.height.toFloat()
+
+        // Fitted box size before rotation, and compensation scale when rotated 90°/270°
+        val baseFitScale = if (cw > 0f && ch > 0f && sourceW > 0f && sourceH > 0f) {
+            minOf(cw / sourceW, ch / sourceH)
+        } else {
+            1f
+        }
+        val drawnW = if (sourceW > 0f && baseFitScale > 0f) sourceW * baseFitScale else cw
+        val drawnH = if (sourceH > 0f && baseFitScale > 0f) sourceH * baseFitScale else ch
+        val rotationFitMultiplier = if (rotatedQuarterTurn && drawnW > 0f && drawnH > 0f && cw > 0f && ch > 0f) {
+            minOf(cw / drawnH, ch / drawnW)
+        } else {
+            1f
+        }
+        val visualBaseW = if (rotatedQuarterTurn) drawnH * rotationFitMultiplier else drawnW
+        val visualBaseH = if (rotatedQuarterTurn) drawnW * rotationFitMultiplier else drawnH
+        val fillShortEdgeZoom = if (visualBaseW > 0f && visualBaseH > 0f && cw > 0f && ch > 0f) {
+            maxOf(cw / visualBaseW, ch / visualBaseH)
+        } else {
+            1f
+        }
+        val maxAllowedZoom = maxOf(8f, fillShortEdgeZoom * 2.5f).coerceAtMost(24f)
+        val doubleTapTargetZoom = if (fillShortEdgeZoom > 2.2f) {
+            fillShortEdgeZoom.coerceAtMost(maxAllowedZoom)
+        } else {
+            2.5f
+        }
+
         HorizontalPager(
             state = pagerState,
             userScrollEnabled = currentZoom <= 1.02f && !state.isSlideshowRunning,
@@ -272,7 +315,7 @@ fun ImageViewerScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(isCurrent) {
+                    .pointerInput(isCurrent, doubleTapTargetZoom) {
                         if (!isCurrent) return@pointerInput
                         detectTapGestures(
                             onDoubleTap = {
@@ -280,14 +323,14 @@ fun ImageViewerScreen(
                                     currentZoom = 1f
                                     currentPan = Offset.Zero
                                 } else {
-                                    currentZoom = 2.5f
+                                    currentZoom = doubleTapTargetZoom
                                     currentPan = Offset.Zero
                                 }
                             },
                             onTap = { onToggleBars() },
                         )
                     }
-                    .pointerInput(isCurrent) {
+                    .pointerInput(isCurrent, maxAllowedZoom, visualBaseW, visualBaseH, containerSize) {
                         if (!isCurrent) return@pointerInput
                         awaitEachGesture {
                             awaitFirstDown(requireUnconsumed = false)
@@ -298,13 +341,15 @@ fun ImageViewerScreen(
                                 val panChange = event.calculatePan()
                                 val shouldHandle = pressedCount >= 2 || currentZoom > 1.02f
                                 if (shouldHandle) {
-                                    val nextZoom = (currentZoom * zoomChange).coerceIn(1f, 8f)
+                                    val nextZoom = (currentZoom * zoomChange).coerceIn(1f, maxAllowedZoom)
                                     currentZoom = nextZoom
                                     currentPan = if (nextZoom <= 1.02f) {
                                         Offset.Zero
                                     } else {
-                                        val maxX = (containerSize.width * (nextZoom - 1f)) / 2f
-                                        val maxY = (containerSize.height * (nextZoom - 1f)) / 2f
+                                        val effectiveW = if (visualBaseW > 0f) visualBaseW else containerSize.width.toFloat()
+                                        val effectiveH = if (visualBaseH > 0f) visualBaseH else containerSize.height.toFloat()
+                                        val maxX = ((effectiveW * nextZoom - containerSize.width) / 2f).coerceAtLeast(0f)
+                                        val maxY = ((effectiveH * nextZoom - containerSize.height) / 2f).coerceAtLeast(0f)
                                         Offset(
                                             x = (currentPan.x + panChange.x).coerceIn(-maxX, maxX),
                                             y = (currentPan.y + panChange.y).coerceIn(-maxY, maxY),
@@ -350,8 +395,9 @@ fun ImageViewerScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
-                                    scaleX = currentZoom
-                                    scaleY = currentZoom
+                                    val combinedScale = currentZoom * rotationFitMultiplier
+                                    scaleX = combinedScale
+                                    scaleY = combinedScale
                                     translationX = currentPan.x
                                     translationY = currentPan.y
                                     rotationZ = state.rotationDegrees.toFloat()
@@ -366,8 +412,9 @@ fun ImageViewerScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
-                                    scaleX = currentZoom
-                                    scaleY = currentZoom
+                                    val combinedScale = currentZoom * rotationFitMultiplier
+                                    scaleX = combinedScale
+                                    scaleY = combinedScale
                                     translationX = currentPan.x
                                     translationY = currentPan.y
                                     rotationZ = state.rotationDegrees.toFloat()
@@ -375,26 +422,6 @@ fun ImageViewerScreen(
                         )
                     }
                 }
-            }
-        }
-
-        // Large-image downsample notice pill.
-        val staticImg = state.loadedImage as? LoadedImage.Static
-        if (staticImg?.wasDownsampled == true && !state.isSlideshowRunning) {
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(top = spacing.xxl + spacing.md),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
-            ) {
-                Text(
-                    text = stringResource(R.string.viewer_large_image_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.xs),
-                )
             }
         }
 

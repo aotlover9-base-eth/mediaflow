@@ -19,6 +19,7 @@ object SettingKeys {
     val MOTION_MODE = stringPreferencesKey("motion_mode")
     val REDUCE_MOTION = stringPreferencesKey("reduce_motion")
     val APP_LANGUAGE = stringPreferencesKey("app_language")
+    val CORNER_ROUNDNESS = intPreferencesKey("corner_roundness")
 
     val ENGINE_DEFAULT = stringPreferencesKey("engine_default")
     val TRY_OTHER_ENGINE = booleanPreferencesKey("try_other_engine")
@@ -63,6 +64,7 @@ object SettingKeys {
     val SHOW_ALL_FILES = booleanPreferencesKey("show_all_files")
     val HISTORY_PAUSED = booleanPreferencesKey("history_paused")
 
+    val SHOW_NETWORK_TAB = booleanPreferencesKey("show_network_tab")
     val NETWORK_TIMEOUT_S = intPreferencesKey("network_timeout_s")
     val ALLOW_UNTRUSTED_CERTS = booleanPreferencesKey("allow_untrusted_certs")
     val CAST_IDLE_MINUTES = intPreferencesKey("cast_idle_minutes")
@@ -78,6 +80,7 @@ object SettingKeys {
     val PIN_HASH = stringPreferencesKey("pin_hash")
     val PIN_SALT = stringPreferencesKey("pin_salt")
     val PIN_ITERATIONS = intPreferencesKey("pin_iterations")
+    val PIN_LENGTH = intPreferencesKey("pin_length")
     val PIN_FAILED_COUNT = intPreferencesKey("pin_failed_count")
     val PIN_LOCKOUT_UNTIL_MS = longPreferencesKey("pin_lockout_until_ms")
 

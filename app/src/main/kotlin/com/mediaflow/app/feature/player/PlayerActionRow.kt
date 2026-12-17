@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -36,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mediaflow.app.R
 import com.mediaflow.app.core.common.Formatters
+import com.mediaflow.app.core.design.theme.LocalMediaFlowShapes
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 import java.util.Locale
 
@@ -146,9 +146,10 @@ private fun ActionPill(
     onDisabledClick: (() -> Unit)? = null,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
     FilledTonalButton(
         onClick = { if (enabled) onClick() else onDisabledClick?.invoke() },
-        shape = CircleShape,
+        shape = shapes.pill,
         border = BorderStroke(
             0.5.dp,
             if (highlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)

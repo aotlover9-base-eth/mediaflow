@@ -179,6 +179,7 @@ class MainActivity : FragmentActivity() {
                     compactDensity = currentSettings.compactDensity,
                     motionMode = currentSettings.motionMode,
                     reduceMotion = reduceMotion,
+                    cornerRoundness = currentSettings.cornerRoundness,
                 )
 
                 MediaFlowTheme(config = themeConfig) {

@@ -108,6 +108,9 @@ class SettingsViewModel @Inject constructor(
         }
     }
     fun setAppLanguage(lang: String) = updatePref { it[SettingKeys.APP_LANGUAGE] = lang }
+    fun setCornerRoundness(percent: Int) = updatePref {
+        it[SettingKeys.CORNER_ROUNDNESS] = percent.coerceIn(0, 100)
+    }
 
     // Player
     fun setPlayerStyle(style: PlayerStyle) = updatePref {
@@ -180,6 +183,7 @@ class SettingsViewModel @Inject constructor(
     fun setHistoryPaused(paused: Boolean) = updatePref { it[SettingKeys.HISTORY_PAUSED] = paused }
 
     // Network & Connections
+    fun setShowNetworkTab(enabled: Boolean) = updatePref { it[SettingKeys.SHOW_NETWORK_TAB] = enabled }
     fun setNetworkTimeoutSeconds(seconds: Int) = updatePref { it[SettingKeys.NETWORK_TIMEOUT_S] = seconds }
     fun setAllowUntrustedCerts(enabled: Boolean) = updatePref { it[SettingKeys.ALLOW_UNTRUSTED_CERTS] = enabled }
     fun setCastIdleMinutes(minutes: Int) = updatePref {

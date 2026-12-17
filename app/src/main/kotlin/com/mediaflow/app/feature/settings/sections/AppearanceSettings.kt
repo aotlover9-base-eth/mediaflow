@@ -88,6 +88,11 @@ fun AppearanceSettingsSection(
             onSelect = viewModel::setCompactDensity,
         )
 
+        CornerRoundnessControllerCard(
+            roundnessPercent = settings.cornerRoundness,
+            onRoundnessChange = viewModel::setCornerRoundness,
+        )
+
         SettingsSegmentedRow(
             title = stringResource(R.string.pref_motion_mode),
             options = listOf(

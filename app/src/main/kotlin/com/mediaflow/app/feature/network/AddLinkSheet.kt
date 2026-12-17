@@ -29,7 +29,7 @@ import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.mediaflow.app.R
-import com.mediaflow.app.core.design.theme.BottomSheetTopShape
+import com.mediaflow.app.core.design.theme.LocalMediaFlowShapes
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 import com.mediaflow.app.data.network.LinkValidationError
 
@@ -47,11 +47,12 @@ fun AddLinkSheet(
     onDismiss: () -> Unit,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
     val context = LocalContext.current
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        shape = BottomSheetTopShape,
+        shape = shapes.bottomSheetTop,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(

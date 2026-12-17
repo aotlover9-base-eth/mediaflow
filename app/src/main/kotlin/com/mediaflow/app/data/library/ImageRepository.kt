@@ -4,6 +4,7 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.graphics.drawable.AnimatedImageDrawable
@@ -32,6 +33,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.coroutineContext
 import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 enum class ImageSortOption {
     NAME,
@@ -169,7 +173,7 @@ class ImageRepository @Inject constructor(
     suspend fun loadImageForViewer(
         uriString: String,
         mimeType: String,
-        maxDimensionPx: Int = 2048,
+        maxDimensionPx: Int = 4096,
     ): AppResult<LoadedImage> = withContext(dispatchers.io) {
         try {
             val uri = Uri.parse(uriString)
@@ -185,13 +189,9 @@ class ImageRepository @Inject constructor(
                 val drawable = ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
                     headerW = info.size.width
                     headerH = info.size.height
-                    val longest = max(headerW, headerH)
-                    if (longest > maxDimensionPx && maxDimensionPx > 0) {
-                        val ratio = maxDimensionPx.toFloat() / longest.toFloat()
-                        decoder.setTargetSize(
-                            (headerW * ratio).toInt().coerceAtLeast(1),
-                            (headerH * ratio).toInt().coerceAtLeast(1),
-                        )
+                    val target = computeTargetDimensions(headerW, headerH, maxDimensionPx)
+                    if (target != null) {
+                        decoder.setTargetSize(target.first, target.second)
                     }
                 }
                 if (drawable is AnimatedImageDrawable) {
@@ -208,18 +208,24 @@ class ImageRepository @Inject constructor(
             var originalW = 0
             var originalH = 0
             var wasDownsampled = false
-            val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                originalW = info.size.width
-                originalH = info.size.height
-                val longest = max(originalW, originalH)
-                if (longest > maxDimensionPx && maxDimensionPx > 0) {
-                    val sample = computeSampleSize(longest, maxDimensionPx)
-                    if (sample > 1) {
-                        decoder.setTargetSampleSize(sample)
+            val bitmap = try {
+                ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    originalW = info.size.width
+                    originalH = info.size.height
+                    val target = computeTargetDimensions(originalW, originalH, maxDimensionPx)
+                    if (target != null) {
+                        // Exact proportional scaling preserves thin edges on panoramas/tall screenshots.
+                        decoder.setTargetSize(target.first, target.second)
                         wasDownsampled = true
                     }
                 }
+            } catch (ide: ImageDecoder.DecodeException) {
+                decodeBitmapFallback(uri, maxDimensionPx)?.also { result ->
+                    originalW = result.originalWidth
+                    originalH = result.originalHeight
+                    wasDownsampled = result.wasDownsampled
+                }?.bitmap ?: throw ide
             }
             AppResult.Success(
                 LoadedImage.Static(
@@ -239,6 +245,56 @@ class ImageRepository @Inject constructor(
             LocalLog.e("ImageRepository", "Unexpected image decode error", t)
             AppResult.Failure(AppError.Unsupported(t.message))
         }
+    }
+
+    private fun computeTargetDimensions(
+        width: Int,
+        height: Int,
+        maxDimensionPx: Int,
+    ): Pair<Int, Int>? {
+        if (width <= 0 || height <= 0) return null
+        val edgeScale = if (maxDimensionPx > 0) {
+            val longest = max(width, height)
+            if (longest > maxDimensionPx) maxDimensionPx.toFloat() / longest.toFloat() else 1f
+        } else {
+            1f
+        }
+        val pixelCount = width.toLong() * height.toLong()
+        val pixelScale = if (pixelCount > MAX_DECODE_PIXELS) {
+            sqrt(MAX_DECODE_PIXELS.toDouble() / pixelCount.toDouble()).toFloat()
+        } else {
+            1f
+        }
+        val scale = min(edgeScale, pixelScale)
+        if (scale >= 0.999f) return null
+        return (width * scale).roundToInt().coerceAtLeast(1) to
+            (height * scale).roundToInt().coerceAtLeast(1)
+    }
+
+    private fun decodeBitmapFallback(uri: Uri, maxDimensionPx: Int): LoadedImage.Static? {
+        val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, boundsOpts)
+        }
+        val origW = boundsOpts.outWidth
+        val origH = boundsOpts.outHeight
+        if (origW <= 0 || origH <= 0) return null
+
+        val sample = computeSampleSize(max(origW, origH), maxDimensionPx)
+        val decodeOpts = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val decoded = context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, decodeOpts)
+        } ?: return null
+
+        return LoadedImage.Static(
+            bitmap = decoded,
+            originalWidth = origW,
+            originalHeight = origH,
+            wasDownsampled = sample > 1,
+        )
     }
 
     /**
@@ -419,6 +475,7 @@ class ImageRepository @Inject constructor(
 
     companion object {
         const val SOURCE_TYPE_MEDIASTORE_IMAGE = "mediastore_image"
+        private const val MAX_DECODE_PIXELS = 20_000_000L
 
         fun canSaveRotation(mimeType: String): Boolean {
             return mimeType.equals("image/jpeg", ignoreCase = true) ||

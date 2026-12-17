@@ -46,6 +46,7 @@ data class MediaFlowSpacing(
 
 val LocalMediaFlowSpacing = staticCompositionLocalOf { MediaFlowSpacing() }
 val LocalMediaFlowMotion = staticCompositionLocalOf { MediaFlowMotion() }
+val LocalMediaFlowShapes = staticCompositionLocalOf { MediaFlowExtendedShapes() }
 
 /**
  * Top-level Material 3 Expressive theme for MediaFlow.
@@ -82,6 +83,7 @@ fun MediaFlowTheme(
         mode = config.motionMode,
         reduceMotion = config.reduceMotion,
     )
+    val extendedShapes = extendedShapesForRoundness(config.cornerRoundness)
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -96,11 +98,12 @@ fun MediaFlowTheme(
     CompositionLocalProvider(
         LocalMediaFlowSpacing provides spacing,
         LocalMediaFlowMotion provides motion,
+        LocalMediaFlowShapes provides extendedShapes,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = MediaFlowTypography,
-            shapes = MediaFlowShapes,
+            shapes = extendedShapes.shapes,
             content = content,
         )
     }

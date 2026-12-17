@@ -48,6 +48,38 @@
     <string name="folders_item_count">%1$d items</string>
     <string name="folders_read_only">This folder is read-only.</string>
     <string name="folders_already_added">Folder already added</string>
+    <string name="folders_mode_system">Device</string>
+    <string name="folders_mode_custom">Custom</string>
+    <string name="folders_add_external">External</string>
+    <string name="folders_external_header">External folders</string>
+    <string name="folders_system_count_summary">%1$d videos · %2$d images</string>
+    <string name="folders_system_video_count">%1$d videos</string>
+    <string name="folders_system_image_count">%1$d images</string>
+    <string name="folders_custom_new">New folder</string>
+    <string name="folders_custom_new_subfolder">Subfolder</string>
+    <string name="folders_custom_add_files">Add paths</string>
+    <string name="folders_custom_empty_title">No custom folders yet</string>
+    <string name="folders_custom_empty_body">Create virtual folders that store only file paths — zero copying or moving.</string>
+    <string name="folders_custom_inside_empty_title">Custom folder is empty</string>
+    <string name="folders_custom_inside_empty_body">Add video or image paths from your device without duplicating files.</string>
+    <string name="folders_custom_banner_note">Stores paths only — original files are never copied or moved.</string>
+    <string name="folders_custom_name_hint">Folder name</string>
+    <string name="folders_custom_create_title">Create custom folder</string>
+    <string name="folders_custom_rename_title">Rename custom folder</string>
+    <string name="folders_custom_delete_title">Delete custom folder?</string>
+    <string name="folders_custom_delete_body">Removes \"%1$s\" from custom folders. Original videos and photos remain untouched on your storage.</string>
+    <string name="folders_custom_add_to">Add to custom folder</string>
+    <string name="folders_custom_save_branch">Save paths to custom folder</string>
+    <string name="folders_custom_remove_item">Remove path</string>
+    <string name="folders_custom_added_msg">Added %1$d path(s) to %2$s</string>
+    <string name="folders_custom_removed_msg">Removed path from folder (file kept on device)</string>
+    <string name="folders_custom_deleted_msg">Deleted custom folder</string>
+    <string name="folders_custom_picker_title">Add file paths</string>
+    <string name="folders_custom_picker_search">Search files or folders…</string>
+    <string name="folders_custom_picker_confirm">Add (%1$d)</string>
+    <string name="folders_custom_select_target">Choose custom folder</string>
+    <string name="folders_custom_counts">%1$d folders · %2$d paths</string>
+    <string name="folders_custom_paths_only">%1$d paths</string>
 
     <!-- S07 Images -->
     <string name="images_group_by_folder">Group by folder</string>
@@ -64,6 +96,15 @@
     <string name="images_badge_webp">WEBP</string>
     <string name="images_badge_heic">HEIC</string>
     <string name="images_badge_raw">RAW</string>
+    <string name="images_section_categories">Categories</string>
+    <string name="images_section_albums">Albums</string>
+    <string name="images_category_all">All photos</string>
+    <string name="images_category_recent">Recent</string>
+    <string name="images_category_camera">Camera</string>
+    <string name="images_category_screenshots">Screenshots</string>
+    <string name="images_category_downloads">Downloads</string>
+    <string name="images_category_animated">GIFs</string>
+    <string name="images_count_compact">%1$d</string>
 
     <!-- S08 Image viewer & Slideshow -->
     <string name="viewer_share">Share image</string>

@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.mediaflow.app.core.design.theme.BrandPalette
 import com.mediaflow.app.core.design.theme.ColorSource
+import com.mediaflow.app.core.design.theme.DEFAULT_CORNER_ROUNDNESS
 import com.mediaflow.app.core.design.theme.MotionMode
 import com.mediaflow.app.core.design.theme.ThemeMode
 import com.mediaflow.app.core.logging.LocalLog
@@ -95,6 +96,7 @@ class SettingsStore internal constructor(
             val pinHash = prefs[SettingKeys.PIN_HASH]
             val pinSalt = prefs[SettingKeys.PIN_SALT]
             val pinIter = prefs[SettingKeys.PIN_ITERATIONS]
+            val pinLength = prefs[SettingKeys.PIN_LENGTH]
             val appLockEnabled = prefs[SettingKeys.APP_LOCK_ENABLED]
             val biometricEnabled = prefs[SettingKeys.BIOMETRIC_ENABLED]
             val lockAfterSeconds = prefs[SettingKeys.LOCK_AFTER_SECONDS]
@@ -105,6 +107,7 @@ class SettingsStore internal constructor(
                 prefs[SettingKeys.PIN_HASH] = pinHash
                 prefs[SettingKeys.PIN_SALT] = pinSalt
                 prefs[SettingKeys.PIN_ITERATIONS] = pinIter
+                if (pinLength != null) prefs[SettingKeys.PIN_LENGTH] = pinLength
                 if (appLockEnabled != null) prefs[SettingKeys.APP_LOCK_ENABLED] = appLockEnabled
                 if (biometricEnabled != null) prefs[SettingKeys.BIOMETRIC_ENABLED] = biometricEnabled
                 if (lockAfterSeconds != null) prefs[SettingKeys.LOCK_AFTER_SECONDS] = lockAfterSeconds
@@ -193,6 +196,7 @@ class SettingsStore internal constructor(
             motionMode = motionMode,
             reduceMotion = reduceMotion,
             appLanguage = this[SettingKeys.APP_LANGUAGE] ?: "system",
+            cornerRoundness = (this[SettingKeys.CORNER_ROUNDNESS] ?: DEFAULT_CORNER_ROUNDNESS).coerceIn(0, 100),
             engineDefault = this[SettingKeys.ENGINE_DEFAULT] ?: "libvlc",
             tryOtherEngine = this[SettingKeys.TRY_OTHER_ENGINE] ?: true,
             hwDecode = hwDecode,
@@ -233,6 +237,7 @@ class SettingsStore internal constructor(
             excludedFolders = this[SettingKeys.EXCLUDED_FOLDERS] ?: emptySet(),
             showAllFiles = this[SettingKeys.SHOW_ALL_FILES] ?: false,
             historyPaused = this[SettingKeys.HISTORY_PAUSED] ?: false,
+            showNetworkTab = this[SettingKeys.SHOW_NETWORK_TAB] ?: false,
             networkTimeoutSeconds = this[SettingKeys.NETWORK_TIMEOUT_S] ?: 10,
             allowUntrustedCerts = this[SettingKeys.ALLOW_UNTRUSTED_CERTS] ?: false,
             castIdleMinutes = (this[SettingKeys.CAST_IDLE_MINUTES] ?: 10).coerceIn(1, 30),
@@ -245,6 +250,7 @@ class SettingsStore internal constructor(
             pinHash = this[SettingKeys.PIN_HASH] ?: "",
             pinSalt = this[SettingKeys.PIN_SALT] ?: "",
             pinIterations = this[SettingKeys.PIN_ITERATIONS] ?: 100_000,
+            pinLength = this[SettingKeys.PIN_LENGTH] ?: 0,
             pinFailedCount = this[SettingKeys.PIN_FAILED_COUNT] ?: 0,
             pinLockoutUntilMs = this[SettingKeys.PIN_LOCKOUT_UNTIL_MS] ?: 0L,
             recentSearches = this[SettingKeys.RECENT_SEARCHES]?.toList().orEmpty(),

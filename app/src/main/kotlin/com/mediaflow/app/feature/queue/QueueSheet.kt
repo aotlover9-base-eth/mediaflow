@@ -61,7 +61,7 @@ import androidx.compose.ui.unit.dp
 import com.mediaflow.app.R
 import com.mediaflow.app.core.common.Formatters
 import com.mediaflow.app.core.design.components.EmptyState
-import com.mediaflow.app.core.design.theme.BottomSheetTopShape
+import com.mediaflow.app.core.design.theme.LocalMediaFlowShapes
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 import com.mediaflow.app.core.design.theme.MediaFlowMonoStyle
 import com.mediaflow.app.data.library.VideoLibraryItem
@@ -89,11 +89,12 @@ fun QueueSheet(
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
     var showAddPicker by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        shape = BottomSheetTopShape,
+        shape = shapes.bottomSheetTop,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier,
     ) {

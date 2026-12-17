@@ -2,6 +2,7 @@ package com.mediaflow.app.data.prefs
 
 import com.mediaflow.app.core.design.theme.BrandPalette
 import com.mediaflow.app.core.design.theme.ColorSource
+import com.mediaflow.app.core.design.theme.DEFAULT_CORNER_ROUNDNESS
 import com.mediaflow.app.core.design.theme.MotionMode
 import com.mediaflow.app.core.design.theme.ThemeMode
 
@@ -76,6 +77,7 @@ data class AppSettings(
     val motionMode: MotionMode = MotionMode.EXPRESSIVE,
     val reduceMotion: ReduceMotionOption = ReduceMotionOption.FOLLOW_SYSTEM,
     val appLanguage: String = "system",
+    val cornerRoundness: Int = DEFAULT_CORNER_ROUNDNESS,
     val engineDefault: String = "libvlc",
     val tryOtherEngine: Boolean = true,
     val hwDecode: HwDecodeMode = HwDecodeMode.AUTO,
@@ -116,6 +118,7 @@ data class AppSettings(
     val excludedFolders: Set<String> = emptySet(),
     val showAllFiles: Boolean = false,
     val historyPaused: Boolean = false,
+    val showNetworkTab: Boolean = false,
     val networkTimeoutSeconds: Int = 10,
     val allowUntrustedCerts: Boolean = false,
     val castIdleMinutes: Int = 10,
@@ -128,6 +131,7 @@ data class AppSettings(
     val pinHash: String = "",
     val pinSalt: String = "",
     val pinIterations: Int = 100_000,
+    val pinLength: Int = 0,
     val pinFailedCount: Int = 0,
     val pinLockoutUntilMs: Long = 0L,
     val recentSearches: List<String> = emptyList(),

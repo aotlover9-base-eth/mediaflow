@@ -124,7 +124,7 @@ class HomeViewModel @Inject constructor(
         HomeUiState(
             isLoading = scanning && videos.isEmpty(),
             permissionState = perm,
-            continueWatching = allContinue.take(10),
+            continueWatching = allContinue.take(20),
             totalContinueCount = allContinue.size,
             recentlyAdded = recentList,
             favorites = favVideos.take(4),

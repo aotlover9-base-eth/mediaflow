@@ -21,35 +21,48 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.FolderSpecial
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.SdStorage
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,9 +83,15 @@ import com.mediaflow.app.core.common.Formatters
 import com.mediaflow.app.core.design.components.EmptyState
 import com.mediaflow.app.core.design.components.ErrorPanel
 import com.mediaflow.app.core.design.components.SkeletonPlaceholder
+import com.mediaflow.app.core.design.components.StatusBanner
+import com.mediaflow.app.core.design.theme.LocalMediaFlowShapes
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
+import com.mediaflow.app.data.library.CustomFolder
+import com.mediaflow.app.data.library.CustomFolderItem
 import com.mediaflow.app.data.library.FolderEntry
 import com.mediaflow.app.data.library.FolderGrantState
+import com.mediaflow.app.data.library.SystemFolderEntry
+import com.mediaflow.app.data.library.SystemMediaFile
 import com.mediaflow.app.feature.dialogs.DeleteConfirmDialog
 import com.mediaflow.app.feature.dialogs.RenameDialog
 import com.mediaflow.app.feature.fileinfo.VideoInfoSheet
@@ -123,6 +142,7 @@ fun FoldersRoute(
                     intentSenderLauncher.launch(IntentSenderRequest.Builder(effect.intentSender).build())
                 }
                 is FoldersEffect.ShowMessage -> onShowMessage(context.getString(effect.messageRes))
+                is FoldersEffect.ShowText -> onShowMessage(effect.message)
             }
         }
     }
@@ -170,6 +190,67 @@ fun FoldersRoute(
             },
         )
     }
+
+    if (state.showCreateCustomFolderDialog) {
+        CustomFolderNameDialog(
+            title = stringResource(R.string.folders_custom_create_title),
+            initialName = "",
+            confirmLabel = stringResource(R.string.folders_custom_new),
+            onDismiss = { viewModel.onEvent(FoldersEvent.DismissDialogs) },
+            onConfirm = { name -> viewModel.onEvent(FoldersEvent.ConfirmCreateCustomFolder(name)) },
+        )
+    }
+
+    state.renameCustomFolderTarget?.let { folder ->
+        CustomFolderNameDialog(
+            title = stringResource(R.string.folders_custom_rename_title),
+            initialName = folder.name,
+            confirmLabel = stringResource(R.string.videos_action_rename),
+            onDismiss = { viewModel.onEvent(FoldersEvent.DismissDialogs) },
+            onConfirm = { name -> viewModel.onEvent(FoldersEvent.ConfirmRenameCustomFolder(name)) },
+        )
+    }
+
+    state.deleteCustomFolderTarget?.let { folder ->
+        AlertDialog(
+            onDismissRequest = { viewModel.onEvent(FoldersEvent.DismissDialogs) },
+            title = { Text(stringResource(R.string.folders_custom_delete_title)) },
+            text = { Text(stringResource(R.string.folders_custom_delete_body, folder.name)) },
+            dismissButton = {
+                TextButton(onClick = { viewModel.onEvent(FoldersEvent.DismissDialogs) }) {
+                    Text(stringResource(R.string.action_close))
+                }
+            },
+            confirmButton = {
+                Button(onClick = { viewModel.onEvent(FoldersEvent.ConfirmDeleteCustomFolder) }) {
+                    Text(stringResource(R.string.videos_action_delete))
+                }
+            },
+        )
+    }
+
+    if (state.showCustomMediaPicker) {
+        AddMediaToCustomFolderSheet(
+            allSystemMedia = state.allSystemMedia,
+            alreadyAddedUris = state.entries.mapTo(HashSet()) { it.uri },
+            onConfirm = { selected -> viewModel.onEvent(FoldersEvent.ConfirmAddMediaToCurrentCustomFolder(selected)) },
+            onDismiss = { viewModel.onEvent(FoldersEvent.DismissDialogs) },
+        )
+    }
+
+    state.customTargetItems?.let { itemsToAdd ->
+        PickCustomFolderSheet(
+            customFolders = state.customFolders,
+            itemCount = itemsToAdd.size,
+            onPickExisting = { folderId ->
+                viewModel.onEvent(FoldersEvent.AssignItemsToCustomFolder(targetFolderId = folderId, newFolderName = null))
+            },
+            onCreateAndAdd = { newName ->
+                viewModel.onEvent(FoldersEvent.AssignItemsToCustomFolder(targetFolderId = null, newFolderName = newName))
+            },
+            onDismiss = { viewModel.onEvent(FoldersEvent.DismissDialogs) },
+        )
+    }
 }
 
 @Composable
@@ -179,6 +260,7 @@ fun FoldersScreen(
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -188,7 +270,7 @@ fun FoldersScreen(
                     start = spacing.screenMargin,
                     end = spacing.screenMargin,
                     top = spacing.md,
-                    bottom = spacing.sm,
+                    bottom = spacing.xs,
                 ),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
@@ -198,34 +280,209 @@ fun FoldersScreen(
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            if (state.hasFolders || !state.isAtRoot) {
-                Button(
-                    onClick = { onEvent(FoldersEvent.AddFolderClicked) },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                    modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CreateNewFolder,
-                        contentDescription = null,
-                    )
-                    Spacer(modifier = Modifier.width(spacing.xs))
-                    Text(
-                        text = stringResource(R.string.action_add_folder),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
+
+            when (state.mode) {
+                FoldersBrowserMode.SYSTEM -> {
+                    FilledTonalButton(
+                        onClick = { onEvent(FoldersEvent.AddFolderClicked) },
+                        shape = shapes.pill,
+                        modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CreateNewFolder,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(spacing.xs))
+                        Text(
+                            text = stringResource(R.string.folders_add_external),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+
+                FoldersBrowserMode.CUSTOM -> {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        if (state.isInCustomFolder) {
+                            IconButton(
+                                onClick = { onEvent(FoldersEvent.NewCustomFolderClicked) },
+                                modifier = Modifier.defaultMinSize(
+                                    minWidth = spacing.touchMin,
+                                    minHeight = spacing.touchMin,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CreateNewFolder,
+                                    contentDescription = stringResource(R.string.folders_custom_new_subfolder),
+                                )
+                            }
+                            Button(
+                                onClick = { onEvent(FoldersEvent.OpenCustomMediaPickerClicked) },
+                                shape = shapes.pill,
+                                modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Add,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(spacing.xs))
+                                Text(
+                                    text = stringResource(R.string.folders_custom_add_files),
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            }
+                        } else {
+                            Button(
+                                onClick = { onEvent(FoldersEvent.NewCustomFolderClicked) },
+                                shape = shapes.pill,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                ),
+                                modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CreateNewFolder,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(spacing.xs))
+                                Text(
+                                    text = stringResource(R.string.folders_custom_new),
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            }
+                        }
+                    }
                 }
             }
+        }
+
+        // Top 2-button mode switch: Device folders vs Custom path-only folders
+        SingleChoiceSegmentedButtonRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.screenMargin, vertical = spacing.xs),
+        ) {
+            SegmentedButton(
+                selected = state.mode == FoldersBrowserMode.SYSTEM,
+                onClick = { onEvent(FoldersEvent.SwitchMode(FoldersBrowserMode.SYSTEM)) },
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.SdStorage,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+                label = { Text(text = stringResource(R.string.folders_mode_system), maxLines = 1) },
+            )
+            SegmentedButton(
+                selected = state.mode == FoldersBrowserMode.CUSTOM,
+                onClick = { onEvent(FoldersEvent.SwitchMode(FoldersBrowserMode.CUSTOM)) },
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                icon = {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+                label = { Text(text = stringResource(R.string.folders_mode_custom), maxLines = 1) },
+            )
+        }
+
+        if (state.mode == FoldersBrowserMode.CUSTOM) {
+            if (!state.isAtRoot) {
+                BreadcrumbBar(
+                    breadcrumbs = state.breadcrumbs,
+                    onSegmentClick = { idx -> onEvent(FoldersEvent.BreadcrumbClicked(idx)) },
+                    modifier = Modifier.padding(
+                        horizontal = spacing.screenMargin,
+                        vertical = spacing.xs,
+                    ),
+                )
+            } else {
+                StatusBanner(
+                    message = stringResource(R.string.folders_custom_banner_note),
+                    modifier = Modifier.padding(
+                        horizontal = spacing.screenMargin,
+                        vertical = spacing.xs,
+                    ),
+                )
+            }
+
+            if (state.visibleCustomFolders.isEmpty() && state.entries.isEmpty()) {
+                if (state.isAtRoot) {
+                    EmptyState(
+                        icon = Icons.Rounded.FolderSpecial,
+                        title = stringResource(R.string.folders_custom_empty_title),
+                        body = stringResource(R.string.folders_custom_empty_body),
+                        primaryLabel = stringResource(R.string.folders_custom_new),
+                        onPrimaryClick = { onEvent(FoldersEvent.NewCustomFolderClicked) },
+                    )
+                } else {
+                    EmptyState(
+                        icon = Icons.Rounded.FolderOpen,
+                        title = stringResource(R.string.folders_custom_inside_empty_title),
+                        body = stringResource(R.string.folders_custom_inside_empty_body),
+                        primaryLabel = stringResource(R.string.folders_custom_add_files),
+                        onPrimaryClick = { onEvent(FoldersEvent.OpenCustomMediaPickerClicked) },
+                    )
+                }
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(
+                        start = spacing.screenMargin,
+                        end = spacing.screenMargin,
+                        top = spacing.xs,
+                        bottom = spacing.lg,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(state.visibleCustomFolders, key = { "cf_${it.id}" }) { folder ->
+                        val subfolderCount = state.customFolders.count { it.parentId == folder.id }
+                        CustomFolderRow(
+                            folder = folder,
+                            subfolderCount = subfolderCount,
+                            onClick = { onEvent(FoldersEvent.CustomFolderClicked(folder)) },
+                            onPlayAll = { onEvent(FoldersEvent.PlayCustomFolderVideosClicked(folder)) },
+                            onRename = { onEvent(FoldersEvent.RenameCustomFolderClicked(folder)) },
+                            onDelete = { onEvent(FoldersEvent.DeleteCustomFolderClicked(folder)) },
+                        )
+                    }
+                    items(state.entries, key = { "ci_${it.uri}" }) { entry ->
+                        FolderEntryRow(
+                            entry = entry,
+                            isFavorite = entry.id in state.favoriteIds,
+                            isCustomReference = true,
+                            onClick = { onEvent(FoldersEvent.EntryClicked(entry)) },
+                            onAddToQueue = { onEvent(FoldersEvent.AddToQueueClicked(entry)) },
+                            onAddToPlaylist = { onEvent(FoldersEvent.AddToPlaylistClicked(entry)) },
+                            onAddToCustomFolder = { onEvent(FoldersEvent.SaveFileToCustomClicked(entry)) },
+                            onRemoveFromCustomFolder = { onEvent(FoldersEvent.RemoveCustomItemClicked(entry)) },
+                            onToggleFavorite = { onEvent(FoldersEvent.ToggleFavoriteClicked(entry)) },
+                            onInfo = { onEvent(FoldersEvent.InfoClicked(entry)) },
+                            onRename = {},
+                            onShare = { onEvent(FoldersEvent.ShareClicked(entry)) },
+                            onDelete = {},
+                        )
+                    }
+                }
+            }
+            return
         }
 
         if (state.isAtRoot) {
             StorageSummaryCard(
                 freeBytes = state.storageSummary.freeBytes,
                 usedFraction = state.storageSummary.usedFraction,
-                folderCount = state.grants.size,
+                folderCount = state.systemTotalFolderCount + state.grants.size,
                 modifier = Modifier.padding(
                     horizontal = spacing.screenMargin,
                     vertical = spacing.xs,
@@ -243,7 +500,7 @@ fun FoldersScreen(
         }
 
         val revokedGrant = state.currentRevokedGrant
-        if (revokedGrant != null && (!state.isAtRoot || state.isCurrentGrantRevoked)) {
+        if (revokedGrant != null && !state.isAtRoot) {
             ErrorPanel(
                 title = stringResource(R.string.folders_revoked_title),
                 message = stringResource(R.string.folders_revoked_body),
@@ -268,44 +525,7 @@ fun FoldersScreen(
                 )
             }
 
-            state.isAtRoot -> {
-                LazyColumn(
-                    contentPadding = PaddingValues(
-                        start = spacing.screenMargin,
-                        end = spacing.screenMargin,
-                        top = spacing.sm,
-                        bottom = spacing.lg,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    if (revokedGrant != null) {
-                        item(key = "revoked_banner") {
-                            ErrorPanel(
-                                title = stringResource(R.string.folders_revoked_title),
-                                message = stringResource(R.string.folders_revoked_body),
-                                actionLabel = stringResource(R.string.folders_grant_again),
-                                onActionClick = {
-                                    onEvent(FoldersEvent.RegrantClicked(revokedGrant.grant.treeUri))
-                                },
-                                modifier = Modifier.padding(bottom = spacing.sm),
-                            )
-                        }
-                    }
-
-                    items(state.grants, key = { it.grant.treeUri }) { grantState ->
-                        RootGrantRow(
-                            grantState = grantState,
-                            onClick = { onEvent(FoldersEvent.GrantClicked(grantState)) },
-                            onPlayAll = { onEvent(FoldersEvent.PlayFolderVideosClicked(grantState)) },
-                            onRegrant = { onEvent(FoldersEvent.RegrantClicked(grantState.grant.treeUri)) },
-                            onRemove = { onEvent(FoldersEvent.RemoveGrantClicked(grantState.grant.treeUri)) },
-                        )
-                    }
-                }
-            }
-
-            state.isLoading && state.entries.isEmpty() -> {
+            state.isLoading && state.entries.isEmpty() && state.systemSubfolders.isEmpty() -> {
                 Column(
                     modifier = Modifier.padding(horizontal = spacing.screenMargin, vertical = spacing.sm),
                     verticalArrangement = Arrangement.spacedBy(spacing.xs),
@@ -320,7 +540,7 @@ fun FoldersScreen(
                 }
             }
 
-            state.entries.isEmpty() -> {
+            state.systemSubfolders.isEmpty() && state.entries.isEmpty() && (!state.isAtRoot || state.grants.isEmpty()) -> {
                 EmptyState(
                     icon = Icons.Rounded.FolderOpen,
                     title = stringResource(R.string.folders_empty_folder_title),
@@ -341,13 +561,41 @@ fun FoldersScreen(
                     verticalArrangement = Arrangement.spacedBy(spacing.xs),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    items(state.entries, key = { it.id }) { entry ->
+                    if (state.isAtRoot && revokedGrant != null) {
+                        item(key = "revoked_banner") {
+                            ErrorPanel(
+                                title = stringResource(R.string.folders_revoked_title),
+                                message = stringResource(R.string.folders_revoked_body),
+                                actionLabel = stringResource(R.string.folders_grant_again),
+                                onActionClick = {
+                                    onEvent(FoldersEvent.RegrantClicked(revokedGrant.grant.treeUri))
+                                },
+                                modifier = Modifier.padding(bottom = spacing.sm),
+                            )
+                        }
+                    }
+
+                    if (state.isInSystemTree) {
+                        items(state.systemSubfolders, key = { "sys_${it.relativePath}" }) { sysFolder ->
+                            SystemFolderRow(
+                                folder = sysFolder,
+                                onClick = { onEvent(FoldersEvent.SystemFolderClicked(sysFolder)) },
+                                onPlayAll = { onEvent(FoldersEvent.PlaySystemFolderVideosClicked(sysFolder)) },
+                                onSaveToCustom = { onEvent(FoldersEvent.SaveSystemFolderToCustomClicked(sysFolder)) },
+                            )
+                        }
+                    }
+
+                    items(state.entries, key = { "ent_${it.id}_${it.uri}" }) { entry ->
                         FolderEntryRow(
                             entry = entry,
                             isFavorite = entry.id in state.favoriteIds,
+                            isCustomReference = false,
                             onClick = { onEvent(FoldersEvent.EntryClicked(entry)) },
                             onAddToQueue = { onEvent(FoldersEvent.AddToQueueClicked(entry)) },
                             onAddToPlaylist = { onEvent(FoldersEvent.AddToPlaylistClicked(entry)) },
+                            onAddToCustomFolder = { onEvent(FoldersEvent.SaveFileToCustomClicked(entry)) },
+                            onRemoveFromCustomFolder = {},
                             onToggleFavorite = { onEvent(FoldersEvent.ToggleFavoriteClicked(entry)) },
                             onInfo = { onEvent(FoldersEvent.InfoClicked(entry)) },
                             onRename = { onEvent(FoldersEvent.RenameClicked(entry)) },
@@ -356,11 +604,31 @@ fun FoldersScreen(
                         )
                     }
 
+                    if (state.isAtRoot && state.grants.isNotEmpty()) {
+                        item(key = "external_header") {
+                            Text(
+                                text = stringResource(R.string.folders_external_header),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = spacing.sm, bottom = spacing.xs),
+                            )
+                        }
+                        items(state.grants, key = { it.grant.treeUri }) { grantState ->
+                            RootGrantRow(
+                                grantState = grantState,
+                                onClick = { onEvent(FoldersEvent.GrantClicked(grantState)) },
+                                onPlayAll = { onEvent(FoldersEvent.PlayFolderVideosClicked(grantState)) },
+                                onRegrant = { onEvent(FoldersEvent.RegrantClicked(grantState.grant.treeUri)) },
+                                onRemove = { onEvent(FoldersEvent.RemoveGrantClicked(grantState.grant.treeUri)) },
+                            )
+                        }
+                    }
+
                     if (state.hasMore) {
                         item(key = "load_more") {
                             FilledTonalButton(
                                 onClick = { onEvent(FoldersEvent.LoadMoreClicked) },
-                                shape = CircleShape,
+                                shape = shapes.pill,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(vertical = spacing.sm)
@@ -443,6 +711,7 @@ private fun BreadcrumbBar(
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -452,7 +721,7 @@ private fun BreadcrumbBar(
     ) {
         TextButton(
             onClick = { onSegmentClick(-1) },
-            shape = CircleShape,
+            shape = shapes.pill,
             modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
         ) {
             Text(text = stringResource(R.string.folders_root))
@@ -467,7 +736,7 @@ private fun BreadcrumbBar(
             val isLast = index == breadcrumbs.lastIndex
             if (isLast) {
                 Surface(
-                    shape = CircleShape,
+                    shape = shapes.pill,
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 ) {
@@ -480,7 +749,7 @@ private fun BreadcrumbBar(
             } else {
                 TextButton(
                     onClick = { onSegmentClick(index) },
-                    shape = CircleShape,
+                    shape = shapes.pill,
                     modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
                 ) {
                     Text(text = segment.title)
@@ -615,9 +884,12 @@ private fun RootGrantRow(
 private fun FolderEntryRow(
     entry: FolderEntry,
     isFavorite: Boolean,
+    isCustomReference: Boolean,
     onClick: () -> Unit,
     onAddToQueue: () -> Unit,
     onAddToPlaylist: () -> Unit,
+    onAddToCustomFolder: () -> Unit,
+    onRemoveFromCustomFolder: () -> Unit,
     onToggleFavorite: () -> Unit,
     onInfo: () -> Unit,
     onRename: () -> Unit,
@@ -759,7 +1031,24 @@ private fun FolderEntryRow(
                                 },
                             )
                         }
-                        if (entry.canRename) {
+                        if (!isCustomReference) {
+                            DropdownMenuItem(
+                                text = { Text(text = stringResource(R.string.folders_custom_add_to)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onAddToCustomFolder()
+                                },
+                            )
+                        } else {
+                            DropdownMenuItem(
+                                text = { Text(text = stringResource(R.string.folders_custom_remove_item)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onRemoveFromCustomFolder()
+                                },
+                            )
+                        }
+                        if (!isCustomReference && entry.canRename) {
                             DropdownMenuItem(
                                 text = { Text(text = stringResource(R.string.videos_action_rename)) },
                                 onClick = {
@@ -775,7 +1064,7 @@ private fun FolderEntryRow(
                                 onShare()
                             },
                         )
-                        if (entry.canDelete) {
+                        if (!isCustomReference && entry.canDelete) {
                             DropdownMenuItem(
                                 text = { Text(text = stringResource(R.string.videos_action_delete)) },
                                 onClick = {
@@ -783,6 +1072,495 @@ private fun FolderEntryRow(
                                     onDelete()
                                 },
                             )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SystemFolderRow(
+    folder: SystemFolderEntry,
+    onClick: () -> Unit,
+    onPlayAll: () -> Unit,
+    onSaveToCustom: () -> Unit,
+) {
+    val spacing = LocalMediaFlowSpacing.current
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    val countLabel = when {
+        folder.videoCount > 0 && folder.imageCount > 0 ->
+            stringResource(R.string.folders_system_count_summary, folder.videoCount, folder.imageCount)
+        folder.videoCount > 0 ->
+            stringResource(R.string.folders_system_video_count, folder.videoCount)
+        else ->
+            stringResource(R.string.folders_system_image_count, folder.imageCount)
+    }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = spacing.touchMin)
+            .clip(MaterialTheme.shapes.extraLarge)
+            .clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(
+            modifier = Modifier.padding(spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.md),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(MaterialTheme.shapes.large)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Folder,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = folder.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = countLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            Box {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.defaultMinSize(
+                        minWidth = spacing.touchMin,
+                        minHeight = spacing.touchMin,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = stringResource(R.string.folders_options_cd),
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                ) {
+                    if (folder.videoCount > 0) {
+                        DropdownMenuItem(
+                            text = { Text(text = stringResource(R.string.folders_play_all)) },
+                            onClick = {
+                                menuExpanded = false
+                                onPlayAll()
+                            },
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(R.string.folders_custom_save_branch)) },
+                        onClick = {
+                            menuExpanded = false
+                            onSaveToCustom()
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CustomFolderRow(
+    folder: CustomFolder,
+    subfolderCount: Int,
+    onClick: () -> Unit,
+    onPlayAll: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val spacing = LocalMediaFlowSpacing.current
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    val subtitle = if (subfolderCount > 0) {
+        stringResource(R.string.folders_custom_counts, subfolderCount, folder.items.size)
+    } else {
+        stringResource(R.string.folders_custom_paths_only, folder.items.size)
+    }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = spacing.touchMin)
+            .clip(MaterialTheme.shapes.extraLarge)
+            .clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(
+            modifier = Modifier.padding(spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.md),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(MaterialTheme.shapes.large)
+                        .background(MaterialTheme.colorScheme.secondaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.FolderSpecial,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = folder.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            Box {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.defaultMinSize(
+                        minWidth = spacing.touchMin,
+                        minHeight = spacing.touchMin,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = stringResource(R.string.folders_options_cd),
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(R.string.folders_play_all)) },
+                        onClick = {
+                            menuExpanded = false
+                            onPlayAll()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(R.string.videos_action_rename)) },
+                        onClick = {
+                            menuExpanded = false
+                            onRename()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(R.string.videos_action_delete)) },
+                        onClick = {
+                            menuExpanded = false
+                            onDelete()
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CustomFolderNameDialog(
+    title: String,
+    initialName: String,
+    confirmLabel: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var text by remember(initialName) { mutableStateOf(initialName) }
+    val trimmed = text.trim()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = title) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { if (it.length <= 60) text = it },
+                singleLine = true,
+                label = { Text(stringResource(R.string.folders_custom_name_hint)) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_close))
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(trimmed) },
+                enabled = trimmed.isNotEmpty(),
+            ) {
+                Text(confirmLabel)
+            }
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddMediaToCustomFolderSheet(
+    allSystemMedia: List<SystemMediaFile>,
+    alreadyAddedUris: Set<String>,
+    onConfirm: (List<CustomFolderItem>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var search by remember { mutableStateOf("") }
+    var selectedUris by remember { mutableStateOf(emptySet<String>()) }
+
+    val available = remember(allSystemMedia, alreadyAddedUris, search) {
+        val q = search.trim()
+        allSystemMedia.filter { file ->
+            file.uri !in alreadyAddedUris &&
+                (q.isEmpty() || file.name.contains(q, ignoreCase = true) || file.relativePath.contains(q, ignoreCase = true))
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = shapes.bottomSheetTop,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .navigationBarsPadding()
+                .padding(horizontal = spacing.lg)
+                .padding(bottom = spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.folders_custom_picker_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                Button(
+                    onClick = {
+                        val picked = available
+                            .filter { it.uri in selectedUris }
+                            .map { it.toCustomFolderItem() }
+                        onConfirm(picked)
+                    },
+                    enabled = selectedUris.isNotEmpty(),
+                    shape = shapes.pill,
+                ) {
+                    Text(stringResource(R.string.folders_custom_picker_confirm, selectedUris.size))
+                }
+            }
+
+            OutlinedTextField(
+                value = search,
+                onValueChange = { search = it },
+                placeholder = { Text(stringResource(R.string.folders_custom_picker_search)) },
+                singleLine = true,
+                shape = shapes.pill,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(340.dp),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                items(available, key = { it.uri }) { file ->
+                    val checked = file.uri in selectedUris
+                    Surface(
+                        shape = MaterialTheme.shapes.large,
+                        color = if (checked) {
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.large)
+                            .clickable {
+                                selectedUris = if (checked) {
+                                    selectedUris - file.uri
+                                } else {
+                                    selectedUris + file.uri
+                                }
+                            },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                        ) {
+                            Checkbox(
+                                checked = checked,
+                                onCheckedChange = null,
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = file.name,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = file.relativePath.trimEnd('/').ifBlank { "Storage" },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PickCustomFolderSheet(
+    customFolders: List<CustomFolder>,
+    itemCount: Int,
+    onPickExisting: (String) -> Unit,
+    onCreateAndAdd: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var newName by remember { mutableStateOf("") }
+    val trimmed = newName.trim()
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = shapes.bottomSheetTop,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .navigationBarsPadding()
+                .padding(horizontal = spacing.lg)
+                .padding(bottom = spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Text(
+                text = stringResource(R.string.folders_custom_select_target),
+                style = MaterialTheme.typography.headlineSmall,
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedTextField(
+                    value = newName,
+                    onValueChange = { if (it.length <= 60) newName = it },
+                    label = { Text(stringResource(R.string.folders_custom_new)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                Button(
+                    onClick = { onCreateAndAdd(trimmed) },
+                    enabled = trimmed.isNotEmpty(),
+                    shape = shapes.pill,
+                ) {
+                    Text(stringResource(R.string.folders_custom_picker_confirm, itemCount))
+                }
+            }
+
+            if (customFolders.isNotEmpty()) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(240.dp),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                ) {
+                    items(customFolders, key = { it.id }) { folder ->
+                        Surface(
+                            shape = MaterialTheme.shapes.large,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.large)
+                                .clickable { onPickExisting(folder.id) },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(spacing.md),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.FolderSpecial,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = folder.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    text = stringResource(R.string.folders_custom_paths_only, folder.items.size),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }

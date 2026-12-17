@@ -23,12 +23,16 @@ import javax.inject.Inject
 
 data class LockUiState(
     val enteredPin: String = "",
+    val pinLength: Int = 0,
     val triesRemainingBeforeLockout: Int? = null,
     val showWrongPinError: Boolean = false,
     val lockoutRemainingSeconds: Int = 0,
     val biometricEnabled: Boolean = true,
     val showForgotPinDialog: Boolean = false,
 ) {
+    val configuredPinLength: Int?
+        get() = pinLength.takeIf { it in PinHasher.MIN_PIN_LENGTH..PinHasher.MAX_PIN_LENGTH }
+
     val isLockedOut: Boolean
         get() = lockoutRemainingSeconds > 0
 
@@ -74,6 +78,7 @@ class LockViewModel @Inject constructor(
 
     private val localState = MutableStateFlow(LocalState())
     private var countdownJob: Job? = null
+    private var maxPinLength: Int = PinHasher.MAX_PIN_LENGTH
 
     val uiState: StateFlow<LockUiState> = combine(
         settingsStore.settings,
@@ -81,6 +86,7 @@ class LockViewModel @Inject constructor(
     ) { settings, local ->
         LockUiState(
             enteredPin = local.enteredPin,
+            pinLength = settings.pinLength,
             triesRemainingBeforeLockout = local.triesRemaining,
             showWrongPinError = local.showWrongPinError,
             lockoutRemainingSeconds = local.lockoutRemainingSeconds,
@@ -99,6 +105,9 @@ class LockViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             settingsStore.settings.collect { settings ->
+                maxPinLength = settings.pinLength
+                    .takeIf { it in PinHasher.MIN_PIN_LENGTH..PinHasher.MAX_PIN_LENGTH }
+                    ?: PinHasher.MAX_PIN_LENGTH
                 val remaining = LockPolicy.remainingLockoutSeconds(
                     lockoutUntilMs = settings.pinLockoutUntilMs,
                     nowMs = System.currentTimeMillis(),
@@ -120,7 +129,7 @@ class LockViewModel @Inject constructor(
                 val digit = event.digit
                 if (digit !in 0..9) return
                 localState.update { state ->
-                    if (state.enteredPin.length >= PinHasher.MAX_PIN_LENGTH) return@update state
+                    if (state.enteredPin.length >= maxPinLength) return@update state
                     state.copy(
                         enteredPin = state.enteredPin + digit.toString(),
                         showWrongPinError = false,
@@ -173,7 +182,9 @@ class LockViewModel @Inject constructor(
             )
 
             if (valid) {
-                onUnlockSuccess()
+                val backfillPinLength = current.enteredPin.length
+                    .takeIf { settings.pinLength !in PinHasher.MIN_PIN_LENGTH..PinHasher.MAX_PIN_LENGTH }
+                onUnlockSuccess(backfillPinLength)
             } else {
                 val outcome = LockPolicy.recordFailure(settings.pinFailedCount, now)
                 settingsStore.update { prefs ->
@@ -194,12 +205,15 @@ class LockViewModel @Inject constructor(
         }
     }
 
-    private fun onUnlockSuccess() {
+    private fun onUnlockSuccess(backfillPinLength: Int? = null) {
         countdownJob?.cancel()
         viewModelScope.launch {
             settingsStore.update { prefs ->
                 prefs[SettingKeys.PIN_FAILED_COUNT] = 0
                 prefs[SettingKeys.PIN_LOCKOUT_UNTIL_MS] = 0L
+                if (backfillPinLength != null) {
+                    prefs[SettingKeys.PIN_LENGTH] = backfillPinLength
+                }
             }
             localState.value = LocalState()
             _effects.send(LockEffect.Unlocked)

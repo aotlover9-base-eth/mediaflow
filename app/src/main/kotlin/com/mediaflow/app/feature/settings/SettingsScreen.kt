@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mediaflow.app.R
 import com.mediaflow.app.core.design.theme.BrandPalette
 import com.mediaflow.app.core.design.theme.ColorSource
+import com.mediaflow.app.core.design.theme.LocalMediaFlowShapes
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 import com.mediaflow.app.core.design.theme.MediaFlowMonoStyle
 import com.mediaflow.app.core.design.theme.ThemeMode
@@ -64,6 +65,7 @@ import com.mediaflow.app.core.design.tokens.DesignTokens
 import com.mediaflow.app.feature.settings.sections.AboutSettingsSection
 import com.mediaflow.app.feature.settings.sections.AppearanceSettingsSection
 import com.mediaflow.app.feature.settings.sections.ConnectionsSettingsSection
+import com.mediaflow.app.feature.settings.sections.CornerRoundnessControllerCard
 import com.mediaflow.app.feature.settings.sections.DataSettingsSection
 import com.mediaflow.app.feature.settings.sections.GesturesSettingsSection
 import com.mediaflow.app.feature.settings.sections.LibrarySettingsSection
@@ -135,6 +137,7 @@ private fun SettingsOverviewScreen(
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
     val settings = state.settings
     val paletteLabel = stringResource(
         when (settings.brandPalette) {
@@ -172,7 +175,7 @@ private fun SettingsOverviewScreen(
                 )
             }
             Surface(
-                shape = CircleShape,
+                shape = shapes.pill,
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ) {
@@ -233,7 +236,7 @@ private fun SettingsOverviewScreen(
                         Surface(
                             onClick = { viewModel.setBrandPalette(palette) },
                             enabled = enabled,
-                            shape = CircleShape,
+                            shape = shapes.pill,
                             color = if (selected) {
                                 MaterialTheme.colorScheme.primary
                             } else {
@@ -275,6 +278,11 @@ private fun SettingsOverviewScreen(
                 }
             }
         }
+
+        CornerRoundnessControllerCard(
+            roundnessPercent = settings.cornerRoundness,
+            onRoundnessChange = viewModel::setCornerRoundness,
+        )
 
         // Group 1: Playback & look
         SettingsGroupHeader(stringResource(R.string.settings_group_playback_look))

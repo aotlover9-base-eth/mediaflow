@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Home
@@ -36,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import com.mediaflow.app.core.design.theme.LocalMediaFlowShapes
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 
 /**
@@ -46,8 +46,15 @@ fun MediaFlowBottomBar(
     currentRoute: String?,
     onNavigate: (TopLevelRoute) -> Unit,
     modifier: Modifier = Modifier,
+    showNetworkTab: Boolean = false,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
+    val visibleTabs = if (showNetworkTab) {
+        TopLevelRoute.tabs
+    } else {
+        TopLevelRoute.tabs.filterNot { it == TopLevelRoute.Network }
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -60,7 +67,7 @@ fun MediaFlowBottomBar(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TopLevelRoute.tabs.forEach { tab ->
+            visibleTabs.forEach { tab ->
                 val isSelected = currentRoute == tab.route
                 val label = stringResource(tab.labelRes)
                 val icon = tabIcon(tab, isSelected)
@@ -81,7 +88,7 @@ fun MediaFlowBottomBar(
                 ) {
                     Box(
                         modifier = Modifier
-                            .clip(CircleShape)
+                            .clip(shapes.pill)
                             .background(
                                 if (isSelected) {
                                     MaterialTheme.colorScheme.primaryContainer

@@ -35,7 +35,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.mediaflow.app.R
-import com.mediaflow.app.core.design.theme.BottomSheetTopShape
+import com.mediaflow.app.core.design.theme.LocalMediaFlowShapes
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 import com.mediaflow.app.data.network.ShareType
 import com.mediaflow.app.data.network.ShareValidationError
@@ -53,9 +53,10 @@ fun AddShareSheet(
     onDismiss: () -> Unit,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        shape = BottomSheetTopShape,
+        shape = shapes.bottomSheetTop,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(

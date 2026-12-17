@@ -31,6 +31,7 @@ data class ThemeConfig(
     val compactDensity: Boolean = false,
     val motionMode: MotionMode = MotionMode.EXPRESSIVE,
     val reduceMotion: Boolean = false,
+    val cornerRoundness: Int = DEFAULT_CORNER_ROUNDNESS,
 )
 
 /**

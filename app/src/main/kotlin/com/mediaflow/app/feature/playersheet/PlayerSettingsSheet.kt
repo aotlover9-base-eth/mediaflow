@@ -24,7 +24,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mediaflow.app.R
-import com.mediaflow.app.core.design.theme.BottomSheetTopShape
+import com.mediaflow.app.core.design.theme.LocalMediaFlowShapes
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 import com.mediaflow.app.data.prefs.ToneMappingMode
 import com.mediaflow.app.data.prefs.UpscalingMode
@@ -101,11 +101,12 @@ fun PlayerSettingsSheet(
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
     val screenHeightDp = LocalConfiguration.current.screenHeightDp
     val sheetContentMaxHeight = minOf(420, (screenHeightDp * 0.58f).toInt().coerceAtLeast(220)).dp
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        shape = BottomSheetTopShape,
+        shape = shapes.bottomSheetTop,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier,
     ) {

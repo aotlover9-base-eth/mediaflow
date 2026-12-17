@@ -1,11 +1,13 @@
 package com.mediaflow.app.data.library
 
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
 import android.os.StatFs
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import androidx.documentfile.provider.DocumentFile
 import com.mediaflow.app.core.common.AppError
 import com.mediaflow.app.core.common.AppResult
@@ -15,7 +17,15 @@ import com.mediaflow.app.data.db.daos.FolderGrantDao
 import com.mediaflow.app.data.db.entities.FolderGrantEntity
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -79,6 +89,96 @@ data class StorageSummary(
         }
 }
 
+data class SystemMediaFile(
+    val id: String,
+    val uri: String,
+    val name: String,
+    val relativePath: String,
+    val mimeType: String,
+    val sizeBytes: Long,
+    val lastModifiedMs: Long,
+) {
+    val isVideo: Boolean
+        get() = mimeType.startsWith("video/")
+
+    val isImage: Boolean
+        get() = mimeType.startsWith("image/")
+
+    fun toFolderEntry(): FolderEntry = FolderEntry(
+        id = id,
+        uri = uri,
+        name = name,
+        isDirectory = false,
+        mimeType = mimeType,
+        sizeBytes = sizeBytes,
+        lastModifiedMs = lastModifiedMs,
+        canRename = true,
+        canDelete = true,
+    )
+
+    fun toCustomFolderItem(): CustomFolderItem = CustomFolderItem(
+        id = id,
+        uri = uri,
+        name = name,
+        mimeType = mimeType,
+        sizeBytes = sizeBytes,
+        addedMs = System.currentTimeMillis(),
+    )
+}
+
+data class SystemFolderEntry(
+    val relativePath: String,
+    val name: String,
+    val videoCount: Int,
+    val imageCount: Int,
+) {
+    val totalCount: Int
+        get() = videoCount + imageCount
+}
+
+data class SystemDirectoryPage(
+    val subfolders: List<SystemFolderEntry>,
+    val files: List<FolderEntry>,
+    val branchVideos: List<FolderEntry>,
+)
+
+data class CustomFolderItem(
+    val id: String,
+    val uri: String,
+    val name: String,
+    val mimeType: String,
+    val sizeBytes: Long,
+    val addedMs: Long,
+) {
+    val isVideo: Boolean
+        get() = mimeType.startsWith("video/") ||
+            name.substringAfterLast('.', "").lowercase() in FolderEntry.VIDEO_EXTENSIONS
+
+    val isImage: Boolean
+        get() = mimeType.startsWith("image/") ||
+            name.substringAfterLast('.', "").lowercase() in FolderEntry.IMAGE_EXTENSIONS
+
+    fun toFolderEntry(): FolderEntry = FolderEntry(
+        id = id,
+        uri = uri,
+        name = name,
+        isDirectory = false,
+        mimeType = mimeType,
+        sizeBytes = sizeBytes,
+        lastModifiedMs = addedMs,
+        canRename = false,
+        canDelete = false,
+    )
+}
+
+data class CustomFolder(
+    val id: String,
+    val parentId: String? = null,
+    val name: String,
+    val createdMs: Long,
+    val items: List<CustomFolderItem> = emptyList(),
+)
+
 /**
  * Manages SAF folder grants, directory browsing, revocation detection, and 200-item paging.
  */
@@ -88,7 +188,369 @@ class FolderRepository @Inject constructor(
     private val folderGrantDao: FolderGrantDao,
     private val dispatchers: DispatcherProvider,
 ) {
+    private val customMutex = Mutex()
+    private val customFoldersFile: File by lazy {
+        File(context.filesDir, CUSTOM_FOLDERS_FILE_NAME)
+    }
+    private val _customFolders = MutableStateFlow<List<CustomFolder>>(readCustomFoldersFromDisk())
+
     fun observeGrants(): Flow<List<FolderGrantEntity>> = folderGrantDao.observeAll()
+
+    fun observeCustomFolders(): Flow<List<CustomFolder>> = _customFolders.asStateFlow()
+
+    suspend fun scanAllSystemMedia(excludedFolders: Set<String> = emptySet()): List<SystemMediaFile> =
+        withContext(dispatchers.io) {
+            val noMediaDirs = HashSet<String>()
+            val videos = querySystemMediaTable(
+                tableUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                defaultMime = "video/mp4",
+                idColName = MediaStore.Video.Media._ID,
+                nameColName = MediaStore.Video.Media.DISPLAY_NAME,
+                sizeColName = MediaStore.Video.Media.SIZE,
+                mimeColName = MediaStore.Video.Media.MIME_TYPE,
+                modColName = MediaStore.Video.Media.DATE_MODIFIED,
+                relPathColName = MediaStore.Video.Media.RELATIVE_PATH,
+                bucketColName = MediaStore.Video.Media.BUCKET_DISPLAY_NAME,
+                excludedFolders = excludedFolders,
+                noMediaDirs = noMediaDirs,
+            )
+            val images = querySystemMediaTable(
+                tableUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                defaultMime = "image/jpeg",
+                idColName = MediaStore.Images.Media._ID,
+                nameColName = MediaStore.Images.Media.DISPLAY_NAME,
+                sizeColName = MediaStore.Images.Media.SIZE,
+                mimeColName = MediaStore.Images.Media.MIME_TYPE,
+                modColName = MediaStore.Images.Media.DATE_MODIFIED,
+                relPathColName = MediaStore.Images.Media.RELATIVE_PATH,
+                bucketColName = MediaStore.Images.Media.BUCKET_DISPLAY_NAME,
+                excludedFolders = excludedFolders,
+                noMediaDirs = noMediaDirs,
+            )
+            videos + images
+        }
+
+    fun listSystemDirectory(
+        allMedia: List<SystemMediaFile>,
+        relativePath: String,
+    ): SystemDirectoryPage {
+        val prefix = normalizeRelativePath(relativePath)
+        val childCounts = LinkedHashMap<String, Pair<Int, Int>>()
+        val directFiles = ArrayList<FolderEntry>()
+        val branchVideos = ArrayList<FolderEntry>()
+
+        for (item in allMedia) {
+            if (!item.relativePath.startsWith(prefix)) continue
+            if (item.isVideo) {
+                branchVideos.add(item.toFolderEntry())
+            }
+            val remainder = item.relativePath.removePrefix(prefix)
+            if (remainder.isEmpty()) {
+                directFiles.add(item.toFolderEntry())
+            } else {
+                val segment = remainder.substringBefore('/')
+                if (segment.isNotBlank()) {
+                    val childPath = "$prefix$segment/"
+                    val prev = childCounts[childPath] ?: (0 to 0)
+                    childCounts[childPath] = if (item.isVideo) {
+                        (prev.first + 1) to prev.second
+                    } else {
+                        prev.first to (prev.second + 1)
+                    }
+                }
+            }
+        }
+
+        val subfolders = childCounts.entries.map { (path, counts) ->
+            SystemFolderEntry(
+                relativePath = path,
+                name = path.trimEnd('/').substringAfterLast('/'),
+                videoCount = counts.first,
+                imageCount = counts.second,
+            )
+        }.sortedWith { a, b -> VideoRepository.compareNatural(a.name, b.name) }
+
+        val sortedFiles = directFiles.sortedWith { a, b -> VideoRepository.compareNatural(a.name, b.name) }
+        val sortedBranchVideos = branchVideos.sortedWith { a, b -> VideoRepository.compareNatural(a.name, b.name) }
+        return SystemDirectoryPage(
+            subfolders = subfolders,
+            files = sortedFiles,
+            branchVideos = sortedBranchVideos,
+        )
+    }
+
+    suspend fun createCustomFolder(name: String, parentId: String? = null): CustomFolder? =
+        withContext(dispatchers.io) {
+            val trimmed = name.trim()
+            if (trimmed.isEmpty()) return@withContext null
+            customMutex.withLock {
+                val current = _customFolders.value
+                val siblingDuplicate = current.any {
+                    it.parentId == parentId && it.name.equals(trimmed, ignoreCase = true)
+                }
+                if (siblingDuplicate) return@withLock null
+                val created = CustomFolder(
+                    id = UUID.randomUUID().toString(),
+                    parentId = parentId,
+                    name = trimmed,
+                    createdMs = System.currentTimeMillis(),
+                )
+                val updated = current + created
+                writeCustomFoldersToDisk(updated)
+                _customFolders.value = updated
+                created
+            }
+        }
+
+    suspend fun renameCustomFolder(folderId: String, newName: String): Boolean =
+        withContext(dispatchers.io) {
+            val trimmed = newName.trim()
+            if (trimmed.isEmpty()) return@withContext false
+            customMutex.withLock {
+                val current = _customFolders.value
+                val target = current.firstOrNull { it.id == folderId } ?: return@withContext false
+                val duplicate = current.any {
+                    it.id != folderId && it.parentId == target.parentId && it.name.equals(trimmed, ignoreCase = true)
+                }
+                if (duplicate) return@withContext false
+                val updated = current.map { folder ->
+                    if (folder.id == folderId) folder.copy(name = trimmed) else folder
+                }
+                writeCustomFoldersToDisk(updated)
+                _customFolders.value = updated
+                true
+            }
+        }
+
+    suspend fun deleteCustomFolder(folderId: String) = withContext(dispatchers.io) {
+        customMutex.withLock {
+            val current = _customFolders.value
+            val toDelete = HashSet<String>()
+            val queue = ArrayDeque<String>()
+            queue.add(folderId)
+            while (queue.isNotEmpty()) {
+                val id = queue.removeFirst()
+                if (toDelete.add(id)) {
+                    current.filter { it.parentId == id }.forEach { queue.add(it.id) }
+                }
+            }
+            val updated = current.filterNot { it.id in toDelete }
+            writeCustomFoldersToDisk(updated)
+            _customFolders.value = updated
+        }
+    }
+
+    suspend fun addItemsToCustomFolder(folderId: String, newItems: List<CustomFolderItem>): Int =
+        withContext(dispatchers.io) {
+            if (newItems.isEmpty()) return@withContext 0
+            customMutex.withLock {
+                var addedCount = 0
+                val updated = _customFolders.value.map { folder ->
+                    if (folder.id != folderId) {
+                        folder
+                    } else {
+                        val existingUris = folder.items.mapTo(HashSet()) { it.uri }
+                        val distinctNew = newItems.filter { existingUris.add(it.uri) }
+                        addedCount = distinctNew.size
+                        folder.copy(items = folder.items + distinctNew)
+                    }
+                }
+                if (addedCount > 0) {
+                    writeCustomFoldersToDisk(updated)
+                    _customFolders.value = updated
+                }
+                addedCount
+            }
+        }
+
+    suspend fun removeItemFromCustomFolder(folderId: String, itemUri: String) =
+        withContext(dispatchers.io) {
+            customMutex.withLock {
+                val updated = _customFolders.value.map { folder ->
+                    if (folder.id != folderId) {
+                        folder
+                    } else {
+                        folder.copy(items = folder.items.filterNot { it.uri == itemUri })
+                    }
+                }
+                writeCustomFoldersToDisk(updated)
+                _customFolders.value = updated
+            }
+        }
+
+    fun collectCustomBranchVideos(allFolders: List<CustomFolder>, rootFolderId: String): List<CustomFolderItem> {
+        val byId = allFolders.associateBy { it.id }
+        val result = ArrayList<CustomFolderItem>()
+        val seenUris = HashSet<String>()
+        val visited = HashSet<String>()
+        val queue = ArrayDeque<String>()
+        queue.add(rootFolderId)
+        while (queue.isNotEmpty()) {
+            val id = queue.removeFirst()
+            if (!visited.add(id)) continue
+            val folder = byId[id] ?: continue
+            folder.items.filter { it.isVideo }.forEach { item ->
+                if (seenUris.add(item.uri)) result.add(item)
+            }
+            allFolders.filter { it.parentId == id }.forEach { queue.add(it.id) }
+        }
+        return result
+    }
+
+    private fun querySystemMediaTable(
+        tableUri: Uri,
+        defaultMime: String,
+        idColName: String,
+        nameColName: String,
+        sizeColName: String,
+        mimeColName: String,
+        modColName: String,
+        relPathColName: String,
+        bucketColName: String,
+        excludedFolders: Set<String>,
+        noMediaDirs: MutableSet<String>,
+    ): List<SystemMediaFile> {
+        val items = ArrayList<SystemMediaFile>()
+        val projection = arrayOf(
+            idColName,
+            nameColName,
+            sizeColName,
+            mimeColName,
+            modColName,
+            relPathColName,
+            bucketColName,
+        )
+        runCatching {
+            context.contentResolver.query(tableUri, projection, null, null, null)?.use { cursor ->
+                val idCol = cursor.getColumnIndexOrThrow(idColName)
+                val nameCol = cursor.getColumnIndexOrThrow(nameColName)
+                val sizeCol = cursor.getColumnIndexOrThrow(sizeColName)
+                val mimeCol = cursor.getColumnIndexOrThrow(mimeColName)
+                val modCol = cursor.getColumnIndexOrThrow(modColName)
+                val relPathCol = cursor.getColumnIndex(relPathColName)
+                val bucketCol = cursor.getColumnIndex(bucketColName)
+
+                while (cursor.moveToNext()) {
+                    val mediaId = cursor.getLong(idCol)
+                    val uri = ContentUris.withAppendedId(tableUri, mediaId).toString()
+                    val rawRelPath = if (relPathCol >= 0) cursor.getString(relPathCol).orEmpty() else ""
+                    val rawBucket = if (bucketCol >= 0) cursor.getString(bucketCol).orEmpty() else ""
+                    val relPath = normalizeRelativePath(
+                        rawRelPath.ifBlank { if (rawBucket.isNotBlank()) "$rawBucket/" else "" },
+                    )
+                    if (relPath.isNotEmpty() && (isNoMediaPath(relPath, noMediaDirs) || MediaStoreScanner.isExcludedRelativePath(relPath, excludedFolders))) {
+                        continue
+                    }
+                    val name = cursor.getString(nameCol) ?: "Media $mediaId"
+                    items.add(
+                        SystemMediaFile(
+                            id = MediaStoreScanner.sha256(uri),
+                            uri = uri,
+                            name = name,
+                            relativePath = relPath,
+                            mimeType = cursor.getString(mimeCol)?.takeIf { it.isNotBlank() } ?: defaultMime,
+                            sizeBytes = cursor.getLong(sizeCol).coerceAtLeast(0L),
+                            lastModifiedMs = cursor.getLong(modCol) * 1000L,
+                        ),
+                    )
+                }
+            }
+        }
+        return items
+    }
+
+    private fun isNoMediaPath(relativePath: String, cache: MutableSet<String>): Boolean {
+        if (relativePath in cache) return true
+        val hasNoMedia = runCatching {
+            File(File("/storage/emulated/0", relativePath), ".nomedia").exists()
+        }.getOrDefault(false)
+        if (hasNoMedia) cache.add(relativePath)
+        return hasNoMedia
+    }
+
+    private fun normalizeRelativePath(raw: String): String {
+        val trimmed = raw.trim().trim('/')
+        return if (trimmed.isEmpty()) "" else "$trimmed/"
+    }
+
+    private fun readCustomFoldersFromDisk(): List<CustomFolder> = runCatching {
+        val file = customFoldersFile
+        if (!file.exists()) return emptyList()
+        val root = JSONObject(file.readText())
+        val foldersJson = root.optJSONArray("folders") ?: return emptyList()
+        buildList(foldersJson.length()) {
+            for (i in 0 until foldersJson.length()) {
+                val obj = foldersJson.optJSONObject(i) ?: continue
+                val itemsArr = obj.optJSONArray("items")
+                val items = buildList(itemsArr?.length() ?: 0) {
+                    if (itemsArr != null) {
+                        for (j in 0 until itemsArr.length()) {
+                            val itemObj = itemsArr.optJSONObject(j) ?: continue
+                            add(
+                                CustomFolderItem(
+                                    id = itemObj.optString("id"),
+                                    uri = itemObj.optString("uri"),
+                                    name = itemObj.optString("name"),
+                                    mimeType = itemObj.optString("mimeType", "video/*"),
+                                    sizeBytes = itemObj.optLong("sizeBytes", 0L),
+                                    addedMs = itemObj.optLong("addedMs", 0L),
+                                ),
+                            )
+                        }
+                    }
+                }
+                val parentRaw = obj.optString("parentId", "").ifBlank { null }
+                add(
+                    CustomFolder(
+                        id = obj.optString("id"),
+                        parentId = parentRaw,
+                        name = obj.optString("name"),
+                        createdMs = obj.optLong("createdMs", 0L),
+                        items = items,
+                    ),
+                )
+            }
+        }
+    }.getOrElse { emptyList() }
+
+    private fun writeCustomFoldersToDisk(folders: List<CustomFolder>) {
+        runCatching {
+            val arr = JSONArray()
+            folders.forEach { folder ->
+                val itemsArr = JSONArray()
+                folder.items.forEach { item ->
+                    itemsArr.put(
+                        JSONObject().apply {
+                            put("id", item.id)
+                            put("uri", item.uri)
+                            put("name", item.name)
+                            put("mimeType", item.mimeType)
+                            put("sizeBytes", item.sizeBytes)
+                            put("addedMs", item.addedMs)
+                        },
+                    )
+                }
+                arr.put(
+                    JSONObject().apply {
+                        put("id", folder.id)
+                        put("parentId", folder.parentId ?: "")
+                        put("name", folder.name)
+                        put("createdMs", folder.createdMs)
+                        put("items", itemsArr)
+                    },
+                )
+            }
+            val payload = JSONObject().apply { put("folders", arr) }.toString()
+            val tmp = File(customFoldersFile.parentFile, "${customFoldersFile.name}.tmp")
+            tmp.writeText(payload)
+            if (!tmp.renameTo(customFoldersFile)) {
+                customFoldersFile.writeText(payload)
+                tmp.delete()
+            }
+        }.onFailure { err ->
+            LocalLog.e("FolderRepository", "Failed saving custom folders", err)
+        }
+    }
 
     /**
      * Takes a persistable read+write SAF permission when possible (falling back to read-only)
@@ -275,6 +737,7 @@ class FolderRepository @Inject constructor(
     companion object {
         const val DEFAULT_PAGE_SIZE = 200
         const val PAGING_THRESHOLD = 500
+        private const val CUSTOM_FOLDERS_FILE_NAME = "mediaflow_custom_folders.json"
 
         /**
          * Places directories first, then supported media (or all files), sorted naturally by name.

@@ -3,6 +3,7 @@
     <!-- S01 Lock screen -->
     <string name="lock_title">Unlock MediaFlow</string>
     <string name="lock_subtitle">Enter your 4 to 8 digit PIN to open your library</string>
+    <string name="lock_subtitle_fixed">Enter your %1$d-digit PIN to open your library</string>
     <string name="lock_unlock">Unlock</string>
     <string name="lock_forgot_pin">Forgot PIN?</string>
     <string name="lock_biometric_cd">Unlock with biometrics</string>
@@ -168,6 +169,13 @@
     <string name="pref_density">Layout density</string>
     <string name="pref_density_comfortable">Comfortable</string>
     <string name="pref_density_compact">Compact</string>
+    <string name="pref_corner_roundness">Corner roundness</string>
+    <string name="pref_corner_roundness_desc">Adjust corner curves across cards, sheets, thumbnails, and buttons</string>
+    <string name="pref_corner_roundness_value">%1$d%%</string>
+    <string name="pref_corner_roundness_preview_title">Live preview</string>
+    <string name="pref_corner_roundness_preview_chip">HDR · 1080p</string>
+    <string name="pref_corner_roundness_preview_action">Play now</string>
+    <string name="pref_corner_roundness_reset">Reset</string>
     <string name="pref_motion_mode">Motion</string>
     <string name="pref_motion_expressive">Expressive</string>
     <string name="pref_motion_subtle">Subtle</string>
@@ -260,6 +268,8 @@
     <string name="pref_history_paused">Pause watch history</string>
 
     <!-- Network & Connections keys -->
+    <string name="pref_show_network_tab">Show Network tab</string>
+    <string name="pref_show_network_tab_desc">Show SMB, NFS, and stream links tab in bottom navigation</string>
     <string name="pref_network_timeout">Connect timeout</string>
     <string name="pref_allow_untrusted_certs">Allow untrusted certificates</string>
     <string name="pref_allow_untrusted_certs_desc">Permits self-signed certificates when enabled per link</string>

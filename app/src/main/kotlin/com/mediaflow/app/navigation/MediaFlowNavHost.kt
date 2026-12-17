@@ -8,11 +8,14 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -103,8 +106,7 @@ fun MediaFlowNavHost(
                         onFinished = {},
                         modifier = Modifier
                             .fillMaxSize()
-                            .displayCutoutPadding()
-                            .statusBarsPadding()
+                            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
                             .navigationBarsPadding(),
                     )
                 }
@@ -121,8 +123,7 @@ fun MediaFlowNavHost(
                         versionName = BuildConfig.VERSION_NAME,
                         modifier = Modifier
                             .fillMaxSize()
-                            .displayCutoutPadding()
-                            .statusBarsPadding()
+                            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
                             .navigationBarsPadding(),
                     )
                 }
@@ -152,8 +153,7 @@ fun MediaFlowNavHost(
                     onUnlocked = onUnlocked,
                     modifier = Modifier
                         .fillMaxSize()
-                        .displayCutoutPadding()
-                        .statusBarsPadding()
+                        .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
                         .navigationBarsPadding(),
                 )
             }
@@ -243,6 +243,12 @@ private fun MainShellNavHost(
         }
     }
 
+    LaunchedEffect(settings.showNetworkTab, currentRoute) {
+        if (!settings.showNetworkTab && currentRoute == TopLevelRoute.Network.route) {
+            navigateToTab(TopLevelRoute.Home)
+        }
+    }
+
     LaunchedEffect(externalCommands) {
         externalCommands.collect { command ->
             when (command) {
@@ -255,7 +261,7 @@ private fun MainShellNavHost(
                 is ExternalNavCommand.OpenTab -> {
                     if (command.tab == TopLevelRoute.Videos && command.videoFilter != null) {
                         navigateToVideos(command.videoFilter, false)
-                    } else {
+                    } else if (command.tab != TopLevelRoute.Network || settings.showNetworkTab) {
                         navigateToTab(command.tab)
                     }
                 }
@@ -266,6 +272,7 @@ private fun MainShellNavHost(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             if (!isInPlayer) {
                 SnackbarHost(hostState = snackbarHostState)
@@ -284,6 +291,7 @@ private fun MainShellNavHost(
                     )
                     MediaFlowBottomBar(
                         currentRoute = currentRoute,
+                        showNetworkTab = settings.showNetworkTab,
                         onNavigate = { tab ->
                             if (tab == TopLevelRoute.Videos) {
                                 pendingVideosFocusSearch = false
@@ -299,13 +307,11 @@ private fun MainShellNavHost(
             isImmersive -> Modifier.fillMaxSize()
             isTopLevelTab -> Modifier
                 .fillMaxSize()
-                .displayCutoutPadding()
-                .statusBarsPadding()
+                .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
                 .padding(bottom = innerPadding.calculateBottomPadding())
             else -> Modifier
                 .fillMaxSize()
-                .displayCutoutPadding()
-                .statusBarsPadding()
+                .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
                 .navigationBarsPadding()
         }
 

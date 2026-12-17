@@ -63,6 +63,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mediaflow.app.R
+import com.mediaflow.app.core.design.theme.LocalMediaFlowShapes
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
 import com.mediaflow.app.core.security.PinHasher
 
@@ -140,6 +141,7 @@ fun LockScreen(
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
     val showBiometricButton = state.biometricEnabled && biometricAvailable
 
     Surface(
@@ -192,7 +194,9 @@ fun LockScreen(
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        text = stringResource(R.string.lock_subtitle),
+                        text = state.configuredPinLength?.let {
+                            stringResource(R.string.lock_subtitle_fixed, it)
+                        } ?: stringResource(R.string.lock_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
                     )
@@ -234,7 +238,7 @@ fun LockScreen(
             ) {
                 val dotsDescription = stringResource(R.string.lock_pin_progress_cd, state.enteredPin.length)
                 Surface(
-                    shape = CircleShape,
+                    shape = shapes.pill,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.semantics { contentDescription = dotsDescription },
                 ) {
@@ -243,10 +247,11 @@ fun LockScreen(
                         horizontalArrangement = Arrangement.spacedBy(spacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val dotCount = maxOf(6, state.enteredPin.length).coerceAtMost(PinHasher.MAX_PIN_LENGTH)
+                        val dotCount = state.configuredPinLength
+                            ?: maxOf(PinHasher.MIN_PIN_LENGTH, state.enteredPin.length)
+                                .coerceAtMost(PinHasher.MAX_PIN_LENGTH)
                         repeat(dotCount) { index ->
                             val filled = index < state.enteredPin.length
-                            val optionalSlot = index >= PinHasher.MIN_PIN_LENGTH
                             Box(
                                 modifier = Modifier
                                     .size(16.dp)
@@ -255,17 +260,11 @@ fun LockScreen(
                                         if (filled) {
                                             Modifier.background(MaterialTheme.colorScheme.primary)
                                         } else {
-                                            Modifier
-                                                .alpha(if (optionalSlot) 0.5f else 1f)
-                                                .border(
-                                                    width = 2.dp,
-                                                    color = if (optionalSlot) {
-                                                        MaterialTheme.colorScheme.outlineVariant
-                                                    } else {
-                                                        MaterialTheme.colorScheme.outline
-                                                    },
-                                                    shape = CircleShape,
-                                                )
+                                            Modifier.border(
+                                                width = 2.dp,
+                                                color = MaterialTheme.colorScheme.outline,
+                                                shape = CircleShape,
+                                            )
                                         },
                                     ),
                             )
@@ -320,7 +319,7 @@ fun LockScreen(
                         if (showBiometricButton) {
                             Surface(
                                 onClick = { onEvent(LockEvent.BiometricClicked) },
-                                shape = CircleShape,
+                                shape = shapes.pill,
                                 color = MaterialTheme.colorScheme.secondaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier
@@ -377,7 +376,7 @@ fun LockScreen(
                     Button(
                         onClick = { onEvent(LockEvent.SubmitPressed) },
                         enabled = state.canSubmit,
-                        shape = CircleShape,
+                        shape = shapes.pill,
                         modifier = Modifier.defaultMinSize(minHeight = spacing.touchMin),
                     ) {
                         Icon(
@@ -421,10 +420,11 @@ private fun KeypadDigitButton(
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
     Surface(
         onClick = onClick,
         enabled = enabled,
-        shape = CircleShape,
+        shape = shapes.pill,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = modifier
@@ -451,14 +451,15 @@ private fun KeypadBackspaceButton(
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
     Surface(
-        shape = CircleShape,
+        shape = shapes.pill,
         color = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
             .height(keyHeight)
             .defaultMinSize(minHeight = spacing.touchMin)
-            .clip(CircleShape)
+            .clip(shapes.pill)
             .alpha(if (enabled) 1f else 0.45f)
             .combinedClickable(
                 enabled = enabled,

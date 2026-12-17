@@ -41,8 +41,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mediaflow.app.R
 import com.mediaflow.app.core.common.Formatters
+import com.mediaflow.app.core.design.theme.LocalMediaFlowShapes
 import com.mediaflow.app.core.design.theme.LocalMediaFlowSpacing
-import com.mediaflow.app.core.design.theme.MiniPlayerShape
 import com.mediaflow.app.player.controller.PlaybackState
 
 /**
@@ -60,6 +60,7 @@ fun MiniPlayerBar(
     if (!state.isLoaded) return
 
     val spacing = LocalMediaFlowSpacing.current
+    val shapes = LocalMediaFlowShapes.current
     val thumb by produceState<Bitmap?>(
         initialValue = null,
         key1 = item.mediaId,
@@ -73,13 +74,13 @@ fun MiniPlayerBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = spacing.screenMargin, vertical = spacing.xs)
-            .clip(MiniPlayerShape)
+            .clip(shapes.miniPlayer)
             .clickable(
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.player_mini_expand),
                 onClick = onExpand,
             ),
-        shape = MiniPlayerShape,
+        shape = shapes.miniPlayer,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
